@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pompompurin - ¡A Cazar Flanes!</title>
+    <link href="https://fonts.googleapis.com/css?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Nunito', sans-serif; overflow: hidden; width: 100vw; height: 100vh; background: #fff0f5; user-select: none; display: flex; align-items: center; justify-content: center; }
+
+        /* Contenedor tipo Arcade/Móvil */
+        #gameWrapper {
+            position: relative;
+            width: 100%;
+            max-width: 460px;
+            height: 100vh;
+            max-height: 820px;
+            overflow: hidden;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.15);
+            border-radius: 24px;
+            background: #e1fbf0;
+        }
+
+        #gameCanvas { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; }
+
+        #hud { position: absolute; top: 0; left: 0; right: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: rgba(255,255,255,0.85); backdrop-filter: blur(8px); border-bottom: 3px solid #ffdb58; font-family: 'Fredoka One', cursive; }
+        #hudTitle { font-size: 1.1rem; color: #c07800; text-shadow: 1px 1px 0 #fff; }
+        #hudScore { font-size: 1rem; color: #555; }
+        #hudLevel { font-size: 0.85rem; color: #7c5c00; background: #ffdb58; padding: 2px 10px; border-radius: 20px; }
+        #hudLives { font-size: 1.1rem; }
+
+        #pauseIconBtn { font-size: 1.3rem; background: none; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.1s; outline: none; }
+        #pauseIconBtn:active { transform: scale(0.85); }
+
+        /* Menú Moderno y Profesional */
+        .overlay { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; background: linear-gradient(135deg, rgba(255, 248, 225, 0.96) 0%, rgba(255, 235, 204, 0.96) 100%); backdrop-filter: blur(12px); }
+        .menuCard { background: rgba(255, 255, 255, 0.65); padding: 24px; border-radius: 20px; box-shadow: 0 8px 32px rgba(192, 120, 0, 0.1); border: 1px solid rgba(255, 255, 255, 0.5); width: 100%; }
+
+        .overlay h1 { font-family: 'Fredoka One', cursive; font-size: 2.3rem; color: #c07800; text-shadow: 2px 2px 0 #fff, 0 0 15px #ffdb58; line-height: 1.2; margin-bottom: .8rem; }
+        .overlay .subtitle { font-size: 1.05rem; font-weight: 700; color: #5c3800; margin-bottom: 1.2rem; line-height: 1.4; }
+        .overlay .instr { font-size: 0.88rem; color: #6d5231; margin-bottom: 1.8rem; line-height: 1.6; text-align: left; background: rgba(255,255,255,0.4); padding: 12px; border-radius: 12px; }
+
+        .bigBtn { font-family: 'Fredoka One', cursive; font-size: 1.3rem; background: linear-gradient(135deg,#ffdb58,#f5a623); color: #5c3800; border: none; border-radius: 50px; padding: .6em 2.5em; cursor: pointer; box-shadow: 0 6px 0 #c07800, 0 8px 15px rgba(0,0,0,0.12); transition: transform .1s, box-shadow .1s; }
+        .bigBtn:active { transform: translateY(4px); box-shadow: 0 2px 0 #c07800; }
+        .bigPurin { font-size: 4.8rem; margin-bottom: .3rem; line-height: 1; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.06)); }
+
+        .floatText { position: absolute; font-family: 'Fredoka One', cursive; font-size: 1.4rem; color: #c07800; text-shadow: 1px 1px 0 #fff; pointer-events: none; z-index: 15; animation: floatUp .9s ease-out forwards; }
+        @keyframes floatUp { 0%{opacity: 1; transform: translateY(0) scale(1);} 100%{opacity:0; transform:translateY(-65px) scale(.85);} }
+        .particle { position: absolute; pointer-events: none; z-index: 14; font-size: 1.2rem; animation: burst .7s ease-out forwards; }
+        @keyframes burst { 0%{opacity:1; transform: translate(0,0);} 100%{opacity:0; transform:translate(var(--dx), var(--dy)) scale(.3);} }
+
+        #speedAlert { position: absolute; top: 65px; left: 50%; transform: translateX(-50%); font-family: 'Fredoka One', cursive; font-size: 1rem; color: #b00; background: rgba(255,255,205,0.95); padding: 5px 15px; border-radius: 30px; border: 2px solid #ffaa00; z-index: 16; opacity: 0; transition: opacity .3s; pointer-events: none; }
+        #mobileControls { position: absolute; bottom: 20px; left: 0; right: 0; z-index: 12; display: flex; justify-content: space-between; padding: 0 35px; pointer-events: none; }
+        .mobBtn { width: 72px; height: 72px; border-radius: 50%; font-size: 2rem; background: rgba(255,219,88,0.92); border: 3px solid #c07800; cursor: pointer; color: #5c3800; touch-action: none; user-select: none; display: flex; align-items: center; justify-content: center; pointer-events: auto; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+        .mobBtn:active { background: #ffdb58; }
+    </style>
+</head>
+<body>
+<div id="gameWrapper">
+    <canvas id="gameCanvas"></canvas>
+    <div id="speedAlert"></div>
+
+    <div id="hud">
+        <div id="hudTitle">Pompompurin</div>
+        <div id="hudScore">Pts: <span id="scoreVal">0</span></div>
+        <div id="hudLevel">Niv <span id="levelVal">1</span></div>
+        <div id="hudLives">❤️❤️❤️</div>
+        <button id="pauseIconBtn" title="Pausar juego">⏸️</button>
+    </div>
+
+    <div class="overlay" id="startScreen">
+        <div class="menuCard">
+            <div class="bigPurin">🐶🍮</div>
+            <h1>¡A Cazar Flanes!</h1>
+            <p class="subtitle">¡Acompaña a Pompompurin en su aventura más dulce y glotona!</p>
+            <div class="instr">
+                <strong>Controles:</strong> Usa las flechas ◀ ▶ o las teclas <strong>A / D</strong>.<br>
+                <strong>Objetivo:</strong> Atrapa los flanes gigantes antes de que caigan al pasto.<br>
+                <strong>¡Alerta máxima!:</strong> Consigue 5 flanes para subir de nivel. ¡Desde el nivel 10 caerán flanes bomba sorpresa! 💥
+            </div>
+            <button class="bigBtn" id="startBtn">¡Jugar!</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="pauseScreen" style="display:none;">
+        <div class="menuCard">
+            <div class="bigPurin">💤🐶</div>
+            <h1>Juego en Pausa</h1>
+            <p class="subtitle" style="margin-bottom: 2rem;">Pompompurin se está tomando una siestita...</p>
+            <button class="bigBtn" id="resumeBtn">Reanudar</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="endScreen" style="display:none">
+        <div class="menuCard">
+            <div class="bigPurin" id="endEmoji">😢</div>
+            <h1>¡Juego Terminado!</h1>
+            <p class="subtitle" id="endMsg">¡Pompompurin quedó rellenito de felicidad!</p>
+            <p class="instr" id="endScore" style="text-align:center; font-weight:bold;">Puntuación final: 0</p>
+            <button class="bigBtn" id="restartBtn">¡Jugar de nuevo!</button>
+        </div>
+    </div>
+
+    <div id="mobileControls">
+        <button id="btnLeft" class="mobBtn">◀</button>
+        <button id="btnRight" class="mobBtn">▶</button>
+    </div>
+</div>
+
+<script>
+    const $ = id => document.getElementById(id);
+    function rnd(a,b){ return Math.random()*(b-a)+a; }
+    function rndInt(a,b){ return Math.floor(rnd(a,b+1)); }
+
+    // Arreglo de flores pre-generadas fijas para el fondo profesional
+    const staticFlowers = [];
+    function generateStaticFlowers(width, groundTop) {
+        staticFlowers.length = 0;
+        const colors = ['#ff6b8b', '#ff4757', '#ffffff', '#ffa502', '#1e90ff', '#ed4c67'];
+        for(let i=0; i<35; i++) {
+            staticFlowers.push({
+                x: rnd(10, width - 10),
+                y: rnd(groundTop + 10, groundTop + 65),
+                size: rnd(5, 10),
+                color: colors[rndInt(0, colors.length - 1)],
+                petals: rndInt(5, 7)
+            });
+        }
+    }
+
+    // MÚSICA DE FONDO CUTE CAJITA DE MÚSICA LOFI
+    let audioCtx=null;
+    let musicInterval=null;
+    let isMusicPlaying=false;
+
+    function getAudio(){
+        if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+        if(audioCtx.state==='suspended') audioCtx.resume();
+        return audioCtx;
+    }
+
+    function startCuteLofiMusic() {
+        if (isMusicPlaying) return;
+        isMusicPlaying = true;
+        const ac = getAudio();
+
+        const melody = [
+            523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46,
+            659.25, 783.99, 987.77, 783.99, 587.33, 698.46, 783.99, 523.25
+        ];
+        let step = 0;
+
+        function playBeat() {
+            if (!gameRunning || isPaused) return;
+            const now = ac.currentTime;
+
+            const oMel = ac.createOscillator();
+            const gMel = ac.createGain();
+            oMel.connect(gMel); gMel.connect(ac.destination);
+            oMel.type = 'sine';
+            oMel.frequency.setValueAtTime(melody[step % melody.length], now);
+
+            gMel.gain.setValueAtTime(0, now);
+            gMel.gain.linearRampToValueAtTime(0.05, now + 0.02);
+            gMel.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            oMel.start(now); oMel.stop(now + 0.4);
+
+            if (step % 2 === 0) {
+                const oBack = ac.createOscillator();
+                const gBack = ac.createGain();
+                oBack.connect(gBack); gBack.connect(ac.destination);
+                oBack.type = 'sine';
+                oBack.frequency.setValueAtTime(melody[(step + 2) % melody.length] * 0.5, now);
+                gBack.gain.setValueAtTime(0, now);
+                gBack.gain.linearRampToValueAtTime(0.02, now + 0.03);
+                gBack.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+                oBack.start(now); oBack.stop(now + 0.55);
+            }
+            step++;
+        }
+        musicInterval = setInterval(playBeat, 320);
+    }
+
+    function stopMusic() {
+        if (musicInterval) clearInterval(musicInterval);
+        isMusicPlaying = false;
+    }
+
+    function playEat(){
+        if(isPaused) return;
+        try {
+            const ac=getAudio();
+            const o=ac.createOscillator(), g=ac.createGain();
+            o.connect(g); g.connect(ac.destination);
+            o.type='sine'; o.frequency.setValueAtTime(580, ac.currentTime);
+            o.frequency.exponentialRampToValueAtTime(1100, ac.currentTime+0.08);
+            g.gain.setValueAtTime(0.12, ac.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime+0.1);
+            o.start(); o.stop(ac.currentTime+0.12);
+        }catch(e){}
+    }
+
+    function playLose(){
+        if(isPaused) return;
+        try {
+            const ac=getAudio();
+            const o=ac.createOscillator(), g=ac.createGain();
+            o.connect(g); g.connect(ac.destination);
+            o.type='triangle'; o.frequency.setValueAtTime(280, ac.currentTime);
+            o.frequency.linearRampToValueAtTime(90, ac.currentTime+0.18);
+            g.gain.setValueAtTime(0.14, ac.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime+0.2);
+            o.start(); o.stop(ac.currentTime+0.22);
+        }catch(e){}
+    }
+
+    // Canvas Setup
+    const canvas=$('gameCanvas');
+    const ctx=canvas.getContext('2d');
+    let W, H, groundY;
+
+    function resize(){
+        W=canvas.width=$('gameWrapper').clientWidth;
+        H=canvas.height=$('gameWrapper').clientHeight;
+        groundY=H-75;
+        generateStaticFlowers(W, groundY);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Estado Global del Juego
+    const PURIN_SIZE=65;
+    const FLAN_BASE_SIZE=58;
+    const FLANS_PER_LEVEL=5;
+
+    let gameRunning=false;
+    let isPaused=false;
+    let score=0, lives=3, level=1, flansEaten=0;
+    const purin={x:0, vx:0, facing:1, frame:0, frameTimer:0, speed:490};
+    let flanes=[];
+    const keys={left:false, right:false};
+    let lastTime=0, spawnTimer=0;
+    let alertTimer=null;
+
+    function getFallSpeed(){ return 140 + (level * 15); }
+    function getSpawnInterval(){ return Math.max(0.6, 2.2 - (level * 0.15)); }
+
+    function initGame() {
+        score=0; lives=3; level=1; flansEaten=0; flanes=[]; spawnTimer=0;
+        keys.left=false; keys.right=false; isPaused=false;
+        purin.x=W/2; purin.vx=0; purin.facing=1;
+        updateHUD();
+
+        // MODIFICADO: ¡Spawnea flanes instantáneamente al iniciar para evitar esperas!
+        spawnFlan();
+        setTimeout(() => { if(gameRunning && !isPaused) spawnFlan(); }, 400);
+
+        startCuteLofiMusic();
+    }
+
+    function spawnFlan(){
+        if(isPaused || !gameRunning) return;
+        const sz=FLAN_BASE_SIZE + rnd(-2,2);
+        const isTrap = (level >= 10 && Math.random() < 0.35);
+
+        flanes.push({
+            x: rnd(sz, W-sz),
+            y: 50,
+            vy: getFallSpeed() * (isTrap ? 1.1 : 1.0),
+            size: sz,
+            isTrap: isTrap,
+            wobble: rnd(0, Math.PI*2),
+            wobbleSpeed: isTrap ? 0 : rnd(3,6)
+        });
+    }
+
+    function spawnParticles(x,y) {
+        const emojis=['✨','⭐','💖'];
+        for(let i=0;i<4;i++){
+            const el=document.createElement('div');
+            el.className='particle';
+            el.textContent=emojis[rndInt(0,emojis.length-1)];
+            const angle=rnd(0, Math.PI*2), dist=rnd(22,48);
+            el.style.left=x+'px'; el.style.top=y+'px';
+            el.style.setProperty('--dx', Math.cos(angle)*dist+'px');
+            el.style.setProperty('--dy', Math.sin(angle)*dist+'px');
+            el.style.animationDuration='0.5s';
+            $('gameWrapper').appendChild(el);
+            setTimeout(()=>el.remove(),500);
+        }
+    }
+
+    function spawnFloatText(x,y,text){
+        const el=document.createElement('div');
+        el.className='floatText';
+        el.textContent=text;
+        el.style.left=(x-20)+'px'; el.style.top=(y-20)+'px';
+        $('gameWrapper').appendChild(el);
+        setTimeout(()=>el.remove(),850);
+    }
+
+    function showAlert(msg){
+        const el=$('speedAlert');
+        el.textContent=msg; el.style.opacity='1';
+        if(alertTimer) clearTimeout(alertTimer);
+        alertTimer=setTimeout(()=>{ el.style.opacity='0'; },1400);
+    }
+
+    function updateHUD(){
+        $('scoreVal').textContent=score;
+        $('levelVal').textContent=level;
+        $('hudLives').textContent='❤️'.repeat(Math.max(0, lives));
+    }
+
+    function triggerPause() {
+        if (!gameRunning || isPaused) return;
+        isPaused = true;
+        $('pauseScreen').style.display = 'flex';
+    }
+
+    function triggerResume() {
+        if (!isPaused) return;
+        isPaused = false;
+        $('pauseScreen').style.display = 'none';
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
+    }
+
+    // Manejo de Eventos / Inputs seguros sin atascos
+    window.addEventListener('keydown', e => {
+        if(e.key==='ArrowLeft' || e.key==='a' || e.key==='A') keys.left=true;
+        if(e.key==='ArrowRight' || e.key==='d' || e.key==='D') keys.right=true;
+        if(e.key==='p' || e.key==='P' || e.key==='Escape') {
+            if(isPaused) triggerResume(); else triggerPause();
+        }
+    });
+    window.addEventListener('keyup', e => {
+        if(e.key==='ArrowLeft' || e.key==='a' || e.key==='A') keys.left=false;
+        if(e.key==='ArrowRight' || e.key==='d' || e.key==='D') keys.right=false;
+    });
+
+    $('btnLeft').addEventListener('pointerdown', e => { e.preventDefault(); keys.left=true; });
+    $('btnLeft').addEventListener('pointerup', e => { e.preventDefault(); keys.left=false; });
+    $('btnLeft').addEventListener('pointercancel', () => { keys.left=false; });
+    $('btnLeft').addEventListener('pointerleave', () => { keys.left=false; });
+
+    $('btnRight').addEventListener('pointerdown', e => { e.preventDefault(); keys.right=true; });
+    $('btnRight').addEventListener('pointerup', e => { e.preventDefault(); keys.right=false; });
+    $('btnRight').addEventListener('pointercancel', () => { keys.right=false; });
+    $('btnRight').addEventListener('pointerleave', () => { keys.right=false; });
+
+    $('pauseIconBtn').addEventListener('click', triggerPause);
+    $('resumeBtn').addEventListener('click', triggerResume);
+
+    function gameLoop(ts){
+        if(!gameRunning || isPaused) return;
+        const dt=Math.min((ts-lastTime)/1000, 0.1);
+        lastTime=ts;
+        update(dt);
+        draw();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function update(dt){
+        if(keys.left){
+            purin.vx=-purin.speed;
+            purin.facing=-1;
+        } else if(keys.right){
+            purin.vx=purin.speed;
+            purin.facing=1;
+        } else {
+            purin.vx*=0.55;
+        }
+
+        purin.x+=purin.vx*dt;
+        purin.x=Math.max(PURIN_SIZE/2, Math.min(W-PURIN_SIZE/2, purin.x));
+
+        if(Math.abs(purin.vx)>12){
+            purin.frameTimer+=dt;
+            if(purin.frameTimer>0.08){
+                purin.frameTimer=0;
+                purin.frame=(purin.frame+1)%4;
+            }
+        }
+
+        spawnTimer+=dt;
+        if(spawnTimer>=getSpawnInterval()){
+            spawnTimer=0;
+            if(flanes.length < 4){ spawnFlan(); }
+        }
+
+        const catchDist=FLAN_BASE_SIZE * 0.85;
+        for(let i=flanes.length-1; i>=0; i--){
+            const f=flanes[i];
+            f.y+=f.vy*dt;
+            f.wobble+=f.wobbleSpeed*dt;
+
+            const dx=purin.x-f.x;
+            const dy=(groundY-PURIN_SIZE*0.35)-f.y;
+
+            if(Math.sqrt(dx*dx+dy*dy)<catchDist){
+                if(f.isTrap) {
+                    flanes.splice(i,1);
+                    onFlanEscaped();
+                } else {
+                    eatFlan(f,i);
+                }
+                continue;
+            }
+
+            if(f.y>=groundY){
+                flanes.splice(i,1);
+                if(!f.isTrap) {
+                    onFlanEscaped();
+                }
+            }
+        }
+    }
+
+    function eatFlan(f,idx){
+        playEat();
+        flanes.splice(idx,1);
+        flansEaten++;
+        score+=10*level;
+        spawnParticles(f.x, f.y);
+        spawnFloatText(f.x, f.y-f.size, `+${10*level} ✨`);
+        updateHUD();
+
+        if(flansEaten>=FLANS_PER_LEVEL) levelUp();
+    }
+
+    function onFlanEscaped(){
+        playLose();
+        lives--;
+        updateHUD();
+
+        let shakes=0;
+        const si=setInterval(()=>{
+            canvas.style.transform=`translate(${rnd(-4,4)}px,${rnd(-2,2)}px)`;
+            if(++shakes>5){ clearInterval(si); canvas.style.transform=''; }
+        },40);
+
+        if(lives<=0) setTimeout(()=>endGame(), 220);
+    }
+
+    function levelUp(){
+        level++;
+        flansEaten=0;
+        updateHUD();
+        spawnFloatText(W/2, H/2-40, `¡Nivel ${level}! ⚡`);
+
+        if(level === 10) {
+            setTimeout(()=>showAlert('🚨 ¡CUIDADO! Flanes sorpresa activados 💥'), 250);
+        } else {
+            const msgs=['','','¡Velocidad Dulce! ⚡','¡Mantén el ritmo! 🎵','¡Lluvia de Azúcar! 🔥'];
+            const msg=msgs[Math.min(level, msgs.length-1)];
+            if(msg) setTimeout(()=>showAlert(msg), 250);
+        }
+    }
+
+    function endGame(){
+        gameRunning=false;
+        stopMusic();
+        $('endScore').textContent=`Puntos: ${score} • Nivel alcanzado: ${level}`;
+        $('endScreen').style.display='flex';
+    }
+
+    // RENDERIZADO DEL FONDO PROFESIONAL (ESTILO ILUSTRACIÓN REAL EN CANVAS)
+    function drawProfessionalBackground() {
+        // 1. Cielo con degradado suave iluminado
+        let skyGrd = ctx.createLinearGradient(0, 0, 0, groundY);
+        skyGrd.addColorStop(0, '#fff3da'); // Resplandor solar arriba
+        skyGrd.addColorStop(0.3, '#e3f7ff'); // Azul pastel limpio
+        skyGrd.addColorStop(1, '#c8f2e2'); // Verde menta suave de horizonte
+        ctx.fillStyle = skyGrd;
+        ctx.fillRect(0, 0, W, H);
+
+        // 2. Un sol tierno y difuminado de fondo
+        ctx.save();
+        let sunGrd = ctx.createRadialGradient(W*0.2, H*0.2, 5, W*0.2, H*0.2, 60);
+        sunGrd.addColorStop(0, 'rgba(255, 255, 220, 1)');
+        sunGrd.addColorStop(0.5, 'rgba(255, 243, 180, 0.4)');
+        sunGrd.addColorStop(1, 'rgba(255, 243, 180, 0)');
+        ctx.fillStyle = sunGrd;
+        ctx.beginPath();
+        ctx.arc(W*0.2, H*0.2, 60, 0, Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+
+        // 3. Hojas de árboles vectoriales en las esquinas superiores (Detalle profesional de la imagen)
+        ctx.save();
+        ctx.fillStyle = 'rgba(150, 210, 80, 0.65)'; // Verde claro
+        ctx.beginPath();
+        ctx.arc(0, 0, 110, 0, Math.PI*2);
+        ctx.arc(W, 0, 80, 0, Math.PI*2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(110, 185, 55, 0.8)'; // Verde vivo rama
+        ctx.beginPath();
+        ctx.arc(-20, -10, 90, 0, Math.PI*2);
+        ctx.arc(W+10, -20, 65, 0, Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+
+        // 4. Prado / Suelo de pasto profesional
+        ctx.save();
+        let groundGrd = ctx.createLinearGradient(0, groundY, 0, H);
+        groundGrd.addColorStop(0, '#7bc44c'); // Borde superior del pasto
+        groundGrd.addColorStop(0.2, '#5da132'); // Verde profundo de jardín
+        groundGrd.addColorStop(1, '#3f741f');
+        ctx.fillStyle = groundGrd;
+        ctx.fillRect(0, groundY, W, H - groundY);
+
+        // Pequeño borde iluminado para dar relieve en el pasto
+        ctx.fillStyle = '#9be366';
+        ctx.fillRect(0, groundY, W, 4);
+        ctx.restore();
+
+        // 5. Dibujar las flores profesionales estáticas pre-generadas en el suelo
+        staticFlowers.forEach(fl => {
+            ctx.save();
+            ctx.translate(fl.x, fl.y);
+
+            // Tallos diminutos
+            ctx.strokeStyle = '#4b8226';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 15); ctx.stroke();
+
+            // Pétalos profesionales geométricos
+            ctx.fillStyle = fl.color;
+            for(let j = 0; j < fl.petals; j++) {
+                ctx.rotate((Math.PI * 2) / fl.petals);
+                ctx.beginPath();
+                ctx.ellipse(fl.size * 1.1, 0, fl.size * 0.7, fl.size * 0.4, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            // Centro amarillo brillante texturizado
+            ctx.fillStyle = '#ffd32c';
+            ctx.beginPath(); ctx.arc(0, 0, fl.size * 0.5, 0, Math.PI*2); ctx.fill();
+            ctx.restore();
+        });
+    }
+
+    // DIBUJO DE LOS PERSONAJES
+    function drawPurin(){
+        const x=purin.x, y=groundY, s=PURIN_SIZE;
+        const moving=Math.abs(purin.vx)>15;
+        const bob=moving?Math.sin(purin.frame*Math.PI/2)*4:Math.sin(performance.now()/160)*1;
+
+        ctx.save();
+        ctx.translate(x, y);
+        if(purin.facing<0) ctx.scale(-1,1);
+
+        // Sombra suave en los pies
+        ctx.beginPath();
+        ctx.ellipse(0, -2, s*0.45, s*0.1, 0, 0, Math.PI*2);
+        ctx.fillStyle='rgba(0,0,0,0.12)';
+        ctx.fill();
+
+        // Patitas traseras animadas
+        ctx.fillStyle='#f5c530'; ctx.strokeStyle='#b88a00'; ctx.lineWidth=2;
+        const step=moving?Math.sin(purin.frame*Math.PI)*5:0;
+        ctx.beginPath(); ctx.arc(-s*0.2, -5+step, s*0.1, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s*0.2, -5-step, s*0.1, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+
+        // Cuerpo Chibi redondito
+        ctx.beginPath();
+        ctx.arc(0, -s*0.42+bob, s*0.42, 0, Math.PI*2);
+        ctx.fillStyle='#ffe56f'; ctx.fill(); ctx.stroke();
+
+        // Sombrerito de boina marrón característico
+        ctx.fillStyle='#5a3300';
+        ctx.beginPath();
+        ctx.ellipse(0, -s*0.82+bob, s*0.16, s*0.07, 0, 0, Math.PI*2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, -s*0.86+bob, s*0.04, 0, Math.PI*2);
+        ctx.fill();
+
+        // Orejitas caídas tiernas
+        ctx.fillStyle='#ffe56f';
+        ctx.save(); ctx.translate(-s*0.38, -s*0.5+bob); ctx.rotate(0.3);
+        ctx.beginPath(); ctx.ellipse(0, 0, s*0.1, s*0.2, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.translate(s*0.38, -s*0.5+bob); ctx.rotate(-0.3);
+        ctx.beginPath(); ctx.ellipse(0, 0, s*0.1, s*0.2, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke(); ctx.restore();
+
+        // Carita Kawaii Sanrio (Ojos brillantes separados)
+        ctx.fillStyle='#3d2000';
+        ctx.beginPath(); ctx.arc(-s*0.15, -s*0.45+bob, s*0.04, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s*0.15, -s*0.45+bob, s*0.04, 0, Math.PI*2); ctx.fill();
+
+        ctx.beginPath(); ctx.arc(0, -s*0.4+bob, s*0.025, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle='#3d2000'; ctx.lineWidth=2; ctx.lineCap='round';
+        ctx.beginPath(); ctx.arc(-s*0.04, -s*0.37+bob, s*0.04, 0.2, Math.PI-0.2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s*0.04, -s*0.37+bob, s*0.04, 0.2, Math.PI-0.2); ctx.stroke();
+
+        // Mejillas sonrojadas rosa pastel
+        ctx.fillStyle='rgba(255,160,175,0.75)';
+        ctx.beginPath(); ctx.ellipse(-s*0.24, -s*0.37+bob, s*0.06, s*0.04, 0, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(s*0.24, -s*0.37+bob, s*0.06, s*0.04, 0, 0, Math.PI*2); ctx.fill();
+
+        ctx.restore();
+    }
+
+    function drawFlan(f){
+        const x=f.x, y=f.y, s=f.size;
+        const tilt = f.isTrap ? 0 : Math.sin(f.wobble)*0.08;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(tilt);
+
+        if (f.isTrap) {
+            ctx.fillStyle='#ff4d4d'; ctx.strokeStyle='#b30000'; ctx.lineWidth=2.5;
+            ctx.fillStyle='rgba(255, 60, 60, 0.2)';
+            ctx.beginPath(); ctx.arc(0, -s*0.6, s*0.4, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle='#ff4d4d';
+        } else {
+            ctx.fillStyle='#fbd96d'; ctx.strokeStyle='#c99e18'; ctx.lineWidth=2;
+        }
+
+        // Cuerpo trapezoidal del flan apetitoso gigante
+        ctx.beginPath();
+        ctx.moveTo(-s*0.4, s*0.3);
+        ctx.lineTo(-s*0.3, -s*0.2);
+        ctx.quadraticCurveTo(0, -s*0.3, s*0.3, -s*0.2);
+        ctx.lineTo(s*0.4, s*0.3);
+        ctx.quadraticCurveTo(0, s*0.4, -s*0.4, s*0.3);
+        ctx.fill(); ctx.stroke();
+
+        // Capa de caramelo derretido superior
+        ctx.fillStyle = f.isTrap ? '#990000' : '#b06d2b';
+        ctx.beginPath();
+        ctx.moveTo(-s*0.3, -s*0.2);
+        ctx.quadraticCurveTo(0, -s*0.3, s*0.3, -s*0.2);
+        ctx.quadraticCurveTo(s*0.25, -s*0.05, 0, -s*0.05);
+        ctx.quadraticCurveTo(-s*0.25, -s*0.05, -s*0.3, -s*0.2);
+        ctx.fill();
+
+        // Carita feliz al flan tierno
+        ctx.fillStyle = f.isTrap ? '#ffffff' : '#4a2a00';
+        ctx.beginPath(); ctx.arc(-s*0.1, s*0.05, 2.5, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(s*0.1, s*0.05, 2.5, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = f.isTrap ? '#ffffff' : '#4a2a00'; ctx.lineWidth=1.5; ctx.lineCap='round';
+        ctx.beginPath();
+        if (f.isTrap) {
+            ctx.moveTo(-s*0.05, s*0.12); ctx.lineTo(s*0.05, s*0.08); ctx.stroke();
+        } else {
+            ctx.arc(0, s*0.1, s*0.06, 0.2, Math.PI-0.2); ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    function draw(){
+        ctx.clearRect(0,0,W,H);
+        // Cambiamos el suelo aburrido por el fondo profesional completo pintado en Canvas
+        drawProfessionalBackground();
+        flanes.forEach(drawFlan);
+        drawPurin();
+    }
+
+    // Botones de inicio y reinicio seguro
+    $('startBtn').addEventListener('click', ()=>{
+        $('startScreen').style.display='none';
+        initGame();
+        gameRunning=true;
+        lastTime=performance.now();
+        requestAnimationFrame(gameLoop);
+    });
+
+    $('restartBtn').addEventListener('click', ()=>{
+        $('endScreen').style.display='none';
+        initGame();
+        gameRunning=true;
+        lastTime=performance.now();
+        requestAnimationFrame(gameLoop);
+    });
+
+    // Render inicial estático para que se aprecie el hermoso paisaje antes de dar clic a jugar
+    drawProfessionalBackground();
+</script>
+</body>
+</html>
