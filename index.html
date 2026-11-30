@@ -5,56 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pompompurin - ¡A Cazar Flanes!</title>
     <link href="https://fonts.googleapis.com/css?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet" />
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Nunito', sans-serif; overflow: hidden; width: 100vw; height: 100vh; background: #fff0f5; user-select: none; display: flex; align-items: center; justify-content: center; }
-
-        /* Contenedor tipo Arcade/Móvil */
-        #gameWrapper {
-            position: relative;
-            width: 100%;
-            max-width: 460px;
-            height: 100vh;
-            max-height: 820px;
-            overflow: hidden;
-            box-shadow: 0 15px 50px rgba(0,0,0,0.15);
-            border-radius: 24px;
-            background: #e1fbf0;
-        }
-
-        #gameCanvas { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; }
-
-        #hud { position: absolute; top: 0; left: 0; right: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: rgba(255,255,255,0.85); backdrop-filter: blur(8px); border-bottom: 3px solid #ffdb58; font-family: 'Fredoka One', cursive; }
-        #hudTitle { font-size: 1.1rem; color: #c07800; text-shadow: 1px 1px 0 #fff; }
-        #hudScore { font-size: 1rem; color: #555; }
-        #hudLevel { font-size: 0.85rem; color: #7c5c00; background: #ffdb58; padding: 2px 10px; border-radius: 20px; }
-        #hudLives { font-size: 1.1rem; }
-
-        #pauseIconBtn { font-size: 1.3rem; background: none; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.1s; outline: none; }
-        #pauseIconBtn:active { transform: scale(0.85); }
-
-        /* Menú Moderno y Profesional */
-        .overlay { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; background: linear-gradient(135deg, rgba(255, 248, 225, 0.96) 0%, rgba(255, 235, 204, 0.96) 100%); backdrop-filter: blur(12px); }
-        .menuCard { background: rgba(255, 255, 255, 0.65); padding: 24px; border-radius: 20px; box-shadow: 0 8px 32px rgba(192, 120, 0, 0.1); border: 1px solid rgba(255, 255, 255, 0.5); width: 100%; }
-
-        .overlay h1 { font-family: 'Fredoka One', cursive; font-size: 2.3rem; color: #c07800; text-shadow: 2px 2px 0 #fff, 0 0 15px #ffdb58; line-height: 1.2; margin-bottom: .8rem; }
-        .overlay .subtitle { font-size: 1.05rem; font-weight: 700; color: #5c3800; margin-bottom: 1.2rem; line-height: 1.4; }
-        .overlay .instr { font-size: 0.88rem; color: #6d5231; margin-bottom: 1.8rem; line-height: 1.6; text-align: left; background: rgba(255,255,255,0.4); padding: 12px; border-radius: 12px; }
-
-        .bigBtn { font-family: 'Fredoka One', cursive; font-size: 1.3rem; background: linear-gradient(135deg,#ffdb58,#f5a623); color: #5c3800; border: none; border-radius: 50px; padding: .6em 2.5em; cursor: pointer; box-shadow: 0 6px 0 #c07800, 0 8px 15px rgba(0,0,0,0.12); transition: transform .1s, box-shadow .1s; }
-        .bigBtn:active { transform: translateY(4px); box-shadow: 0 2px 0 #c07800; }
-        .bigPurin { font-size: 4.8rem; margin-bottom: .3rem; line-height: 1; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.06)); }
-
-        .floatText { position: absolute; font-family: 'Fredoka One', cursive; font-size: 1.4rem; color: #c07800; text-shadow: 1px 1px 0 #fff; pointer-events: none; z-index: 15; animation: floatUp .9s ease-out forwards; }
-        @keyframes floatUp { 0%{opacity: 1; transform: translateY(0) scale(1);} 100%{opacity:0; transform:translateY(-65px) scale(.85);} }
-        .particle { position: absolute; pointer-events: none; z-index: 14; font-size: 1.2rem; animation: burst .7s ease-out forwards; }
-        @keyframes burst { 0%{opacity:1; transform: translate(0,0);} 100%{opacity:0; transform:translate(var(--dx), var(--dy)) scale(.3);} }
-
-        #speedAlert { position: absolute; top: 65px; left: 50%; transform: translateX(-50%); font-family: 'Fredoka One', cursive; font-size: 1rem; color: #b00; background: rgba(255,255,205,0.95); padding: 5px 15px; border-radius: 30px; border: 2px solid #ffaa00; z-index: 16; opacity: 0; transition: opacity .3s; pointer-events: none; }
-        #mobileControls { position: absolute; bottom: 20px; left: 0; right: 0; z-index: 12; display: flex; justify-content: space-between; padding: 0 35px; pointer-events: none; }
-        .mobBtn { width: 72px; height: 72px; border-radius: 50%; font-size: 2rem; background: rgba(255,219,88,0.92); border: 3px solid #c07800; cursor: pointer; color: #5c3800; touch-action: none; user-select: none; display: flex; align-items: center; justify-content: center; pointer-events: auto; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
-        .mobBtn:active { background: #ffdb58; }
-    </style>
+    <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
 <div id="gameWrapper">
