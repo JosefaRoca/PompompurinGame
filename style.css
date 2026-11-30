@@ -47,6 +47,7 @@ body {
 #hudScore { font-size: 1rem; color: #555; white-space: nowrap; }
 #hudLevel { font-size: 0.85rem; color: #7c5c00; background: #ffdb58; padding: 2px 10px; border-radius: 20px; white-space: nowrap; }
 #hudLives { font-size: 1.1rem; white-space: nowrap; }
+#scoreVal, #hudLives { display: inline-block; }
 
 #pauseIconBtn, #muteBtn {
     font-size: 1.1rem;
@@ -102,6 +103,7 @@ button:focus-visible { outline: 3px solid #ff9f1c; outline-offset: 3px; }
 .overlay .subtitle { font-size: 1.05rem; font-weight: 700; color: #5c3800; margin-bottom: 1.2rem; line-height: 1.4; }
 .overlay .instr { font-size: 0.88rem; color: #6d5231; margin-bottom: 1.8rem; line-height: 1.6; text-align: left; background: rgba(255,255,255,0.4); padding: 12px; border-radius: 12px; }
 .overlay .hint { display: block; margin-top: 12px; font-size: 0.8rem; color: #a06a10; text-align: center; }
+.overlay .bestLine { margin-bottom: 1rem; font-family: 'Fredoka One', cursive; font-size: 1rem; color: #b8860b; }
 
 .bigBtn {
     font-family: 'Fredoka One', cursive;
@@ -119,26 +121,11 @@ button:focus-visible { outline: 3px solid #ff9f1c; outline-offset: 3px; }
 .bigBtn:active { transform: translateY(4px); box-shadow: 0 2px 0 #c07800; }
 .bigPurin { font-size: 4.8rem; margin-bottom: .3rem; line-height: 1; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.06)); }
 
-.floatText {
-    position: absolute;
-    font-family: 'Fredoka One', cursive;
-    font-size: 1.4rem;
-    color: #c07800;
-    text-shadow: 1px 1px 0 #fff;
-    pointer-events: none;
-    z-index: 15;
-    animation: floatUp .9s ease-out forwards;
-}
-
-@keyframes floatUp { 0%{opacity: 1; transform: translateY(0) scale(1);} 100%{opacity:0; transform:translateY(-65px) scale(.85);} }
-
-.particle { position: absolute; pointer-events: none; z-index: 14; font-size: 1.2rem; animation: burst .7s ease-out forwards; }
-@keyframes burst { 0%{opacity:1; transform: translate(0,0);} 100%{opacity:0; transform:translate(var(--dx), var(--dy)) scale(.3);} }
-
 #speedAlert {
     position: absolute;
     top: 65px; left: 50%;
-    transform: translateX(-50%);
+    translate: -50% 0;
+    transform: none;
     font-family: 'Fredoka One', cursive;
     font-size: 1rem;
     color: #b00;
@@ -148,7 +135,6 @@ button:focus-visible { outline: 3px solid #ff9f1c; outline-offset: 3px; }
     border: 2px solid #ffaa00;
     z-index: 16;
     opacity: 0;
-    transition: opacity .3s;
     pointer-events: none;
     white-space: nowrap;
 }
@@ -174,6 +160,6 @@ button:focus-visible { outline: 3px solid #ff9f1c; outline-offset: 3px; }
 
 .mobBtn:active { background: #ffdb58; }
 
-@media (prefers-reduced-motion: reduce) {
-    .floatText, .particle { animation-duration: 0.01ms; }
+@media (hover: hover) and (pointer: fine) {
+    #mobileControls { display: none; }
 }
