@@ -18,8 +18,8 @@
         <div id="hudScore">Pts: <span id="scoreVal">0</span></div>
         <div id="hudLevel">Niv <span id="levelVal">1</span></div>
         <div id="hudLives">❤️❤️❤️</div>
-        <button id="muteBtn" title="Silenciar" aria-label="Silenciar">🔊</button>
-        <button id="pauseIconBtn" title="Pausar juego" aria-label="Pausar juego">⏸️</button>
+        <button id="muteBtn" title="Silenciar" aria-label="Silenciar"><i data-lucide="volume-2" width="22" height="22"></i></button>
+        <button id="pauseIconBtn" title="Pausar juego" aria-label="Pausar juego"><i data-lucide="pause" width="22" height="22"></i></button>
     </div>
 
     <div class="overlay" id="startScreen">
@@ -32,6 +32,7 @@
                 <strong>Objetivo:</strong> Atrapa los flanes gigantes antes de que caigan al pasto.<br>
                 <strong>¡Alerta máxima!:</strong> Consigue 5 flanes para subir de nivel. ¡Desde el nivel 10 caerán flanes bomba sorpresa! 💥
             </div>
+            <p class="bestLine">🏆 Récord: <span id="bestScoreVal">0</span></p>
             <button class="bigBtn" id="startBtn">¡Jugar!</button>
             <span class="hint">Pulsa Enter o Espacio para empezar · P / Esc para pausar</span>
         </div>
@@ -59,11 +60,15 @@
     </div>
 
     <div id="mobileControls">
-        <button id="btnLeft" class="mobBtn" aria-label="Mover a la izquierda">◀</button>
-        <button id="btnRight" class="mobBtn" aria-label="Mover a la derecha">▶</button>
+        <button id="btnLeft" class="mobBtn" aria-label="Mover a la izquierda"><i data-lucide="chevron-left" width="32" height="32"></i></button>
+        <button id="btnRight" class="mobBtn" aria-label="Mover a la derecha"><i data-lucide="chevron-right" width="32" height="32"></i></button>
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+<script src="https://unpkg.com/lucide@1.84.0/dist/umd/lucide.min.js"></script>
 <script type="module" src="./js/main.js"></script>
 </body>
 </html>
