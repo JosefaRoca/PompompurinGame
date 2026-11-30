@@ -2,20 +2,28 @@ export class Input {
     constructor({ onPause, onConfirm, onBlur } = {}) {
         this.left = false;
         this.right = false;
+        this.targetX = null;
+        this.width = 0;
         this.onPause = onPause || (() => {});
         this.onConfirm = onConfirm || (() => {});
         this.onBlur = onBlur || (() => {});
         this._bindKeyboard();
         this._bindTouch();
+        this._bindDrag();
     }
 
     get axis() {
         return (this.right ? 1 : 0) - (this.left ? 1 : 0);
     }
 
+    setWidth(width) {
+        this.width = width;
+    }
+
     clear() {
         this.left = false;
         this.right = false;
+        this.targetX = null;
     }
 
     _bindKeyboard() {
@@ -26,8 +34,14 @@ export class Input {
                 event.preventDefault();
             }
 
-            if (key === 'ArrowLeft' || key === 'a' || key === 'A') this.left = true;
-            if (key === 'ArrowRight' || key === 'd' || key === 'D') this.right = true;
+            if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
+                this.left = true;
+                this.targetX = null;
+            }
+            if (key === 'ArrowRight' || key === 'd' || key === 'D') {
+                this.right = true;
+                this.targetX = null;
+            }
 
             if (event.repeat) return;
 
@@ -63,6 +77,7 @@ export class Input {
                 event.preventDefault();
                 button.setPointerCapture(event.pointerId);
                 this[direction] = true;
+                this.targetX = null;
             });
 
             const release = event => {
@@ -79,5 +94,40 @@ export class Input {
 
         bind('btnLeft', 'left');
         bind('btnRight', 'right');
+    }
+
+    _bindDrag() {
+        const canvas = document.getElementById('gameCanvas');
+        if (!canvas) return;
+
+        let activePointer = null;
+
+        const updateTarget = event => {
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !this.width) return;
+            this.targetX = ((event.clientX - rect.left) / rect.width) * this.width;
+        };
+
+        canvas.addEventListener('pointerdown', event => {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            event.preventDefault();
+            activePointer = event.pointerId;
+            canvas.setPointerCapture(event.pointerId);
+            updateTarget(event);
+        });
+
+        canvas.addEventListener('pointermove', event => {
+            if (event.pointerId === activePointer) updateTarget(event);
+        });
+
+        const release = event => {
+            if (event.pointerId !== activePointer) return;
+            activePointer = null;
+            this.targetX = null;
+        };
+
+        canvas.addEventListener('pointerup', release);
+        canvas.addEventListener('pointercancel', release);
+        canvas.addEventListener('lostpointercapture', release);
     }
 }

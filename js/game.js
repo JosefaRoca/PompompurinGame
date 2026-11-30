@@ -1,4 +1,4 @@
-import { CONFIG, spawnIntervalFor } from './config.js';
+import { CONFIG, spawnIntervalFor, multiplierFor } from './config.js';
 import { clamp, distance } from './utils.js';
 import { Input } from './input.js';
 import { AudioManager } from './audio.js';
@@ -25,6 +25,7 @@ export class Game {
         this.lives = CONFIG.START_LIVES;
         this.level = 1;
         this.flansEaten = 0;
+        this.combo = 0;
         this.running = false;
         this.paused = false;
         this.lastTime = 0;
@@ -52,6 +53,7 @@ export class Game {
         const width = wrapper.clientWidth;
         const height = wrapper.clientHeight;
         const scale = this.renderer.resize(width, height);
+        this.input.setWidth(width);
 
         if (this.purin.x === 0) this.purin.reset(width);
         else this.purin.resize(scale);
@@ -72,12 +74,15 @@ export class Game {
         this.lives = CONFIG.START_LIVES;
         this.level = 1;
         this.flansEaten = 0;
+        this.combo = 0;
         this.flanes.length = 0;
         this.spawnTimer = 0;
         this.secondSpawnIn = CONFIG.FIRST_SPAWN_DELAY;
         this.particles.clear();
         this.purin.reset(this.renderer.width);
         this.input.clear();
+        this.renderer.setLevel(1);
+        this.ui.setBest(this.best);
         this.ui.show(null);
         this.ui.updateHUD(this);
 
@@ -106,7 +111,7 @@ export class Game {
     update(dt) {
         this.audio.update(dt);
         this.particles.update(dt);
-        this.purin.update(dt, this.input.axis, this.renderer.width);
+        this.purin.update(dt, this.input.axis, this.renderer.width, this.input.targetX);
 
         this.spawnTimer += dt;
         if (this.spawnTimer >= spawnIntervalFor(this.level)) {
@@ -150,25 +155,48 @@ export class Game {
     }
 
     eatFlan(flan) {
-        const points = 10 * this.level;
-        this.score += points;
+        this.combo++;
         this.flansEaten++;
         this.purin.bounce();
-        this.audio.playEat();
         this.particles.burst(flan.x, flan.y);
-        this.particles.floatText(flan.x, flan.y - flan.size, `+${points} ✨`);
-        this.ui.updateHUD(this);
+
+        const multiplier = multiplierFor(this.combo);
+
+        if (flan.isGolden) {
+            const points = CONFIG.GOLDEN_BONUS * multiplier;
+            const healed = this.lives < CONFIG.START_LIVES;
+
+            this.score += points;
+            if (healed) this.lives++;
+
+            this.audio.playGolden();
+            this.ui.celebrateGolden(flan.x, flan.y, this.renderer.width, this.renderer.height);
+            this.particles.floatText(flan.x, flan.y - flan.size, healed ? `+${points} 🌟 ❤️` : `+${points} 🌟`);
+            this.ui.updateHUD(this, { scoreChanged: true, livesChanged: healed });
+        } else {
+            const points = 10 * this.level * multiplier;
+
+            this.score += points;
+            this.audio.playEat(this.combo);
+            this.particles.floatText(
+                flan.x,
+                flan.y - flan.size,
+                `+${points}${multiplier > 1 ? ` x${multiplier}` : ''} ✨`
+            );
+            this.ui.updateHUD(this, { scoreChanged: true });
+        }
 
         if (this.flansEaten >= CONFIG.FLANS_PER_LEVEL) this.levelUp();
     }
 
     loseLife() {
+        this.combo = 0;
         this.lives--;
         this.purin.bounce();
         this.audio.playLose();
         this.renderer.shake();
         this.renderer.flash();
-        this.ui.updateHUD(this);
+        this.ui.updateHUD(this, { livesChanged: true });
 
         if (this.lives <= 0) this.endGame();
     }
@@ -176,6 +204,8 @@ export class Game {
     levelUp() {
         this.level++;
         this.flansEaten = 0;
+        this.renderer.setLevel(this.level);
+        this.ui.celebrateLevel();
         this.ui.updateHUD(this);
         this.particles.floatText(
             this.renderer.width / 2,

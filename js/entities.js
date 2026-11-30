@@ -26,10 +26,14 @@ export class Purin {
         this.x *= scale;
     }
 
-    update(dt, axis, width) {
+    update(dt, axis, width, targetX = null) {
         if (axis !== 0) {
             this.vx = axis * CONFIG.MOVE_SPEED;
             this.facing = axis;
+        } else if (targetX !== null) {
+            const delta = targetX - this.x;
+            this.vx = clamp(delta * 8, -CONFIG.MOVE_SPEED, CONFIG.MOVE_SPEED);
+            if (Math.abs(delta) > 4) this.facing = Math.sign(delta);
         } else {
             this.vx *= Math.exp(-CONFIG.FRICTION * dt);
             if (Math.abs(this.vx) < 1) this.vx = 0;
