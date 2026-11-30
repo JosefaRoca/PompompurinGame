@@ -1,4 +1,4 @@
-import { CONFIG } from './config.js';
+import { CONFIG, SKY_PHASES, phaseForLevel } from './config.js';
 import { randomFlower } from './entities.js';
 import { rnd } from './utils.js';
 
@@ -15,6 +15,10 @@ export class Renderer {
         this.shakeTime = 0;
         this.flashTime = 0;
         this.flowers = [];
+        this.clouds = [];
+        this.stars = [];
+        this.phase = 'day';
+        this.time = 0;
     }
 
     resize(width, height) {
@@ -38,9 +42,28 @@ export class Renderer {
             { length: CONFIG.FLOWER_COUNT },
             () => randomFlower(width, this.groundY)
         );
+        this.clouds = Array.from({ length: CONFIG.CLOUD_COUNT }, () => ({
+            x: rnd(-40, width),
+            y: rnd(45, Math.max(90, this.groundY * 0.45)),
+            scale: rnd(0.6, 1.4),
+            speed: rnd(8, 22)
+        }));
+        this.stars = Array.from({ length: CONFIG.STAR_COUNT }, () => ({
+            x: rnd(0, width),
+            y: rnd(25, Math.max(60, this.groundY * 0.6)),
+            radius: rnd(0.8, 2),
+            offset: rnd(0, Math.PI * 2)
+        }));
         this._drawBackground();
 
         return previousWidth > 0 ? width / previousWidth : 1;
+    }
+
+    setLevel(level) {
+        const phase = phaseForLevel(level);
+        if (phase === this.phase) return;
+        this.phase = phase;
+        this._drawBackground();
     }
 
     shake() {
@@ -52,8 +75,14 @@ export class Renderer {
     }
 
     update(dt) {
+        this.time += dt;
         this.shakeTime = Math.max(0, this.shakeTime - dt);
         this.flashTime = Math.max(0, this.flashTime - dt);
+
+        for (const cloud of this.clouds) {
+            cloud.x += cloud.speed * dt;
+            if (cloud.x - 60 * cloud.scale > this.width) cloud.x = -60 * cloud.scale;
+        }
     }
 
     draw(purin, flanes, particles) {
@@ -67,6 +96,8 @@ export class Renderer {
         }
 
         ctx.drawImage(this.background, 0, 0, this.width, this.height);
+        this._drawSkyLayer(ctx);
+        this._drawShadows(ctx, purin, flanes);
 
         for (const flan of flanes) this._drawFlan(ctx, flan);
         this._drawPurin(ctx, purin);
@@ -81,36 +112,95 @@ export class Renderer {
         }
     }
 
+    _drawSkyLayer(ctx) {
+        const palette = SKY_PHASES[this.phase];
+
+        if (palette.stars) {
+            ctx.save();
+            for (const star of this.stars) {
+                const alpha = Math.max(0, 0.35 + 0.35 * Math.sin(this.time * 2 + star.offset));
+                ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        ctx.save();
+        ctx.fillStyle = palette.cloud;
+        for (const cloud of this.clouds) {
+            const scale = cloud.scale;
+            ctx.beginPath();
+            ctx.ellipse(cloud.x, cloud.y, 30 * scale, 12 * scale, 0, 0, Math.PI * 2);
+            ctx.ellipse(cloud.x + 22 * scale, cloud.y - 6 * scale, 24 * scale, 14 * scale, 0, 0, Math.PI * 2);
+            ctx.ellipse(cloud.x - 22 * scale, cloud.y + 2 * scale, 22 * scale, 10 * scale, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    _drawShadows(ctx, purin, flanes) {
+        ctx.save();
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+        ctx.beginPath();
+        ctx.ellipse(
+            purin.x,
+            this.groundY + 2,
+            CONFIG.PURIN_SIZE * 0.45 * (1 + purin.squash * 0.12),
+            CONFIG.PURIN_SIZE * 0.1,
+            0,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        for (const flan of flanes) {
+            const progress = Math.min(1, Math.max(0, flan.y / this.groundY));
+            const radius = flan.size * (0.18 + progress * 0.34);
+            ctx.fillStyle = `rgba(15, 25, 10, ${0.04 + progress * 0.18})`;
+            ctx.beginPath();
+            ctx.ellipse(flan.x, this.groundY + 2, radius, radius * 0.24, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
     _drawBackground() {
         const ctx = this.bgCtx;
         const { width: W, height: H, groundY } = this;
+        const palette = SKY_PHASES[this.phase];
 
         const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-        sky.addColorStop(0, '#fff3da');
-        sky.addColorStop(0.3, '#e3f7ff');
-        sky.addColorStop(1, '#c8f2e2');
+        sky.addColorStop(0, palette.sky[0]);
+        sky.addColorStop(0.45, palette.sky[1]);
+        sky.addColorStop(1, palette.sky[2]);
         ctx.fillStyle = sky;
         ctx.fillRect(0, 0, W, H);
 
         ctx.save();
-        const sun = ctx.createRadialGradient(W * 0.2, H * 0.2, 5, W * 0.2, H * 0.2, 60);
-        sun.addColorStop(0, 'rgba(255, 255, 220, 1)');
-        sun.addColorStop(0.5, 'rgba(255, 243, 180, 0.4)');
-        sun.addColorStop(1, 'rgba(255, 243, 180, 0)');
+        const sunX = W * palette.sunX;
+        const sunY = H * palette.sunY;
+        const sun = ctx.createRadialGradient(sunX, sunY, 5, sunX, sunY, palette.sunRadius);
+        sun.addColorStop(0, palette.sunCenter);
+        sun.addColorStop(0.5, palette.sunMid);
+        sun.addColorStop(1, palette.sunEdge);
         ctx.fillStyle = sun;
         ctx.beginPath();
-        ctx.arc(W * 0.2, H * 0.2, 60, 0, Math.PI * 2);
+        ctx.arc(sunX, sunY, palette.sunRadius, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
         ctx.save();
-        ctx.fillStyle = 'rgba(150, 210, 80, 0.65)';
+        ctx.fillStyle = palette.leaves[0];
         ctx.beginPath();
         ctx.arc(0, 0, 110, 0, Math.PI * 2);
         ctx.arc(W, 0, 80, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = 'rgba(110, 185, 55, 0.8)';
+        ctx.fillStyle = palette.leaves[1];
         ctx.beginPath();
         ctx.arc(-20, -10, 90, 0, Math.PI * 2);
         ctx.arc(W + 10, -20, 65, 0, Math.PI * 2);
@@ -119,13 +209,13 @@ export class Renderer {
 
         ctx.save();
         const grass = ctx.createLinearGradient(0, groundY, 0, H);
-        grass.addColorStop(0, '#7bc44c');
-        grass.addColorStop(0.2, '#5da132');
-        grass.addColorStop(1, '#3f741f');
+        grass.addColorStop(0, palette.grass[0]);
+        grass.addColorStop(0.2, palette.grass[1]);
+        grass.addColorStop(1, palette.grass[2]);
         ctx.fillStyle = grass;
         ctx.fillRect(0, groundY, W, H - groundY);
 
-        ctx.fillStyle = '#9be366';
+        ctx.fillStyle = palette.grassEdge;
         ctx.fillRect(0, groundY, W, 4);
         ctx.restore();
 
@@ -167,11 +257,6 @@ export class Renderer {
         ctx.translate(x, y);
         if (facing < 0) ctx.scale(-1, 1);
         if (squash > 0) ctx.scale(1 + squash * 0.14, 1 - squash * 0.16);
-
-        ctx.beginPath();
-        ctx.ellipse(0, -2, s * 0.45, s * 0.1, 0, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(0,0,0,0.12)';
-        ctx.fill();
 
         ctx.fillStyle = '#f5c530';
         ctx.strokeStyle = '#b88a00';
@@ -258,7 +343,15 @@ export class Renderer {
         ctx.translate(x, y);
         ctx.rotate(tilt);
 
-        if (isTrap) {
+        if (flan.isGolden) {
+            ctx.fillStyle = 'rgba(255, 230, 120, 0.28)';
+            ctx.beginPath();
+            ctx.arc(0, -s * 0.5, s * 0.52, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffd93b';
+            ctx.strokeStyle = '#b8860b';
+            ctx.lineWidth = 2.5;
+        } else if (isTrap) {
             ctx.fillStyle = 'rgba(255, 60, 60, 0.2)';
             ctx.beginPath();
             ctx.arc(0, -s * 0.6, s * 0.4, 0, Math.PI * 2);
@@ -281,7 +374,7 @@ export class Renderer {
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = isTrap ? '#990000' : '#b06d2b';
+        ctx.fillStyle = flan.isGolden ? '#c98b1b' : isTrap ? '#990000' : '#b06d2b';
         ctx.beginPath();
         ctx.moveTo(-s * 0.3, -s * 0.2);
         ctx.quadraticCurveTo(0, -s * 0.3, s * 0.3, -s * 0.2);
@@ -289,7 +382,8 @@ export class Renderer {
         ctx.quadraticCurveTo(-s * 0.25, -s * 0.05, -s * 0.3, -s * 0.2);
         ctx.fill();
 
-        ctx.fillStyle = isTrap ? '#ffffff' : '#4a2a00';
+        const faceColor = flan.isGolden ? '#5a3a00' : isTrap ? '#ffffff' : '#4a2a00';
+        ctx.fillStyle = faceColor;
         ctx.beginPath();
         ctx.arc(-s * 0.1, s * 0.05, 2.5, 0, Math.PI * 2);
         ctx.fill();
@@ -297,7 +391,7 @@ export class Renderer {
         ctx.arc(s * 0.1, s * 0.05, 2.5, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = isTrap ? '#ffffff' : '#4a2a00';
+        ctx.strokeStyle = faceColor;
         ctx.lineWidth = 1.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
@@ -308,6 +402,22 @@ export class Renderer {
             ctx.arc(0, s * 0.1, s * 0.06, 0.2, Math.PI - 0.2);
         }
         ctx.stroke();
+
+        if (flan.isGolden) {
+            ctx.save();
+            ctx.rotate(flan.sparkle);
+            ctx.strokeStyle = '#fff8d0';
+            ctx.lineWidth = 2;
+            const radius = s * 0.52;
+            for (let i = 0; i < 4; i++) {
+                ctx.rotate(Math.PI / 2);
+                ctx.beginPath();
+                ctx.moveTo(radius, 0);
+                ctx.lineTo(radius + 7, 0);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
 
         ctx.restore();
     }

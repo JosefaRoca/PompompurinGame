@@ -20,9 +20,62 @@ export const CONFIG = Object.freeze({
     SHAKE_MAGNITUDE: 7,
     FLASH_DURATION: 0.22,
     FLOWER_COUNT: 35,
+    CLOUD_COUNT: 5,
+    STAR_COUNT: 40,
+    COMBO_STEP: 3,
+    COMBO_MAX: 5,
+    GOLDEN_CHANCE: 0.08,
+    GOLDEN_MIN_LEVEL: 3,
+    GOLDEN_BONUS: 100,
+    SUNSET_LEVEL: 5,
     POINT_EMOJIS: ['✨', '⭐', '💖'],
     FLOWER_COLORS: ['#ff6b8b', '#ff4757', '#ffffff', '#ffa502', '#1e90ff', '#ed4c67'],
     BEST_SCORE_KEY: 'pompompurin.bestScore'
+});
+
+export const SKY_PHASES = Object.freeze({
+    day: {
+        sky: ['#fff3da', '#e3f7ff', '#c8f2e2'],
+        sunCenter: 'rgba(255, 255, 220, 1)',
+        sunMid: 'rgba(255, 243, 180, 0.4)',
+        sunEdge: 'rgba(255, 243, 180, 0)',
+        sunX: 0.2,
+        sunY: 0.2,
+        sunRadius: 60,
+        leaves: ['rgba(150, 210, 80, 0.65)', 'rgba(110, 185, 55, 0.8)'],
+        grass: ['#7bc44c', '#5da132', '#3f741f'],
+        grassEdge: '#9be366',
+        cloud: 'rgba(255, 255, 255, 0.85)',
+        stars: false
+    },
+    sunset: {
+        sky: ['#ffd9a0', '#ffc1a8', '#f6d9b0'],
+        sunCenter: 'rgba(255, 240, 180, 1)',
+        sunMid: 'rgba(255, 160, 90, 0.45)',
+        sunEdge: 'rgba(255, 140, 80, 0)',
+        sunX: 0.3,
+        sunY: 0.3,
+        sunRadius: 80,
+        leaves: ['rgba(180, 170, 70, 0.6)', 'rgba(150, 120, 55, 0.75)'],
+        grass: ['#8fae48', '#6f8f2e', '#4a6a1c'],
+        grassEdge: '#bcd96a',
+        cloud: 'rgba(255, 225, 205, 0.8)',
+        stars: false
+    },
+    night: {
+        sky: ['#1d2a4d', '#2c3e65', '#40587a'],
+        sunCenter: 'rgba(245, 248, 255, 1)',
+        sunMid: 'rgba(200, 220, 255, 0.35)',
+        sunEdge: 'rgba(180, 210, 255, 0)',
+        sunX: 0.78,
+        sunY: 0.16,
+        sunRadius: 50,
+        leaves: ['rgba(35, 70, 55, 0.75)', 'rgba(25, 55, 45, 0.85)'],
+        grass: ['#3e6b45', '#2d5236', '#1c3a27'],
+        grassEdge: '#5d9260',
+        cloud: 'rgba(180, 195, 220, 0.35)',
+        stars: true
+    }
 });
 
 export const fallSpeedFor = level => CONFIG.FALL_BASE + level * CONFIG.FALL_PER_LEVEL;
@@ -31,3 +84,9 @@ export const spawnIntervalFor = level => Math.max(
     CONFIG.SPAWN_MIN,
     CONFIG.SPAWN_BASE - level * CONFIG.SPAWN_STEP
 );
+
+export const phaseForLevel = level =>
+    level >= CONFIG.TRAP_LEVEL ? 'night' : level >= CONFIG.SUNSET_LEVEL ? 'sunset' : 'day';
+
+export const multiplierFor = combo =>
+    Math.min(CONFIG.COMBO_MAX, 1 + Math.floor(combo / CONFIG.COMBO_STEP));

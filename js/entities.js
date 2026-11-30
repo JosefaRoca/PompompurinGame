@@ -65,6 +65,7 @@ export class Purin {
 export function createFlan(width, level) {
     const size = CONFIG.FLAN_BASE_SIZE + rnd(-2, 2);
     const isTrap = level >= CONFIG.TRAP_LEVEL && Math.random() < CONFIG.TRAP_CHANCE;
+    const isGolden = !isTrap && level >= CONFIG.GOLDEN_MIN_LEVEL && Math.random() < CONFIG.GOLDEN_CHANCE;
 
     return {
         x: width > size * 2 ? rnd(size, width - size) : width / 2,
@@ -72,14 +73,17 @@ export function createFlan(width, level) {
         vy: fallSpeedFor(level) * (isTrap ? 1.1 : 1),
         size,
         isTrap,
+        isGolden,
         wobble: rnd(0, Math.PI * 2),
-        wobbleSpeed: isTrap ? 0 : rnd(3, 6)
+        wobbleSpeed: isTrap || isGolden ? 0 : rnd(3, 6),
+        sparkle: rnd(0, Math.PI * 2)
     };
 }
 
 export function updateFlan(flan, dt) {
     flan.y += flan.vy * dt;
     flan.wobble += flan.wobbleSpeed * dt;
+    flan.sparkle += dt * 3;
 }
 
 export function randomFlower(width, groundTop) {
