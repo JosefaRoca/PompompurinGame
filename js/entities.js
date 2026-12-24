@@ -1,4 +1,4 @@
-import { CONFIG, fallSpeedFor } from './config.js';
+import { CONFIG, fallSpeedFor, moveSpeedFor, playfieldBounds } from './config.js';
 import { clamp, rnd, rndInt } from './utils.js';
 
 export class Purin {
@@ -10,6 +10,9 @@ export class Purin {
         this.frameTimer = 0;
         this.squash = 0;
         this.time = 0;
+        this.expression = 'normal';
+        this.expressionTimer = 0;
+        this.justTurned = false;
     }
 
     reset(width) {
@@ -20,33 +23,60 @@ export class Purin {
         this.frameTimer = 0;
         this.squash = 0;
         this.time = 0;
+        this.expression = 'normal';
+        this.expressionTimer = 0;
+        this.justTurned = false;
     }
 
-    resize(scale) {
-        this.x *= scale;
+    /** Reubica al personaje manteniendo su posición relativa dentro de la banda jugable. */
+    reposition(oldWidth, newWidth) {
+        const oldBounds = playfieldBounds(oldWidth);
+        const newBounds = playfieldBounds(newWidth);
+        const oldSpan = Math.max(1, oldBounds.right - oldBounds.left);
+        const ratio = clamp((this.x - oldBounds.left) / oldSpan, 0, 1);
+        this.x = newBounds.left + ratio * (newBounds.right - newBounds.left);
+    }
+
+    /** Activa una expresión temporal ('happy' o 'hurt') durante duration segundos. */
+    setExpression(name, duration) {
+        this.expression = name;
+        this.expressionTimer = duration;
     }
 
     update(dt, axis, width, targetX = null) {
+        const speed = moveSpeedFor(width);
+        const bounds = playfieldBounds(width);
+        const previousVx = this.vx;
+
         if (axis !== 0) {
-            this.vx = axis * CONFIG.MOVE_SPEED;
+            this.vx = axis * speed;
             this.facing = axis;
         } else if (targetX !== null) {
-            const delta = targetX - this.x;
-            this.vx = clamp(delta * 8, -CONFIG.MOVE_SPEED, CONFIG.MOVE_SPEED);
+            const delta = clamp(targetX, bounds.left, bounds.right) - this.x;
+            this.vx = clamp(delta * 8, -speed, speed);
             if (Math.abs(delta) > 4) this.facing = Math.sign(delta);
         } else {
             this.vx *= Math.exp(-CONFIG.FRICTION * dt);
             if (Math.abs(this.vx) < 1) this.vx = 0;
         }
 
+        this.justTurned = Math.sign(previousVx) !== 0 &&
+            Math.sign(this.vx) !== 0 &&
+            Math.sign(previousVx) !== Math.sign(this.vx);
+
         this.x = clamp(
             this.x + this.vx * dt,
-            CONFIG.PURIN_SIZE / 2,
-            width - CONFIG.PURIN_SIZE / 2
+            bounds.left + CONFIG.PURIN_SIZE / 2,
+            bounds.right - CONFIG.PURIN_SIZE / 2
         );
 
         this.time += dt;
         this.squash = Math.max(0, this.squash - dt * 4);
+
+        if (this.expressionTimer > 0) {
+            this.expressionTimer = Math.max(0, this.expressionTimer - dt);
+            if (this.expressionTimer === 0) this.expression = 'normal';
+        }
 
         if (Math.abs(this.vx) > 12) {
             this.frameTimer += dt;
@@ -70,9 +100,13 @@ export function createFlan(width, level) {
     const size = CONFIG.FLAN_BASE_SIZE + rnd(-2, 2);
     const isTrap = level >= CONFIG.TRAP_LEVEL && Math.random() < CONFIG.TRAP_CHANCE;
     const isGolden = !isTrap && level >= CONFIG.GOLDEN_MIN_LEVEL && Math.random() < CONFIG.GOLDEN_CHANCE;
+    const bounds = playfieldBounds(width);
+    const margin = size * 0.75;
+    const min = bounds.left + margin;
+    const max = bounds.right - margin;
 
     return {
-        x: width > size * 2 ? rnd(size, width - size) : width / 2,
+        x: max > min ? rnd(min, max) : width / 2,
         y: 50,
         vy: fallSpeedFor(level) * (isTrap ? 1.1 : 1),
         size,

@@ -8,7 +8,6 @@ export const CONFIG = Object.freeze({
     TRAP_LEVEL: 10,
     TRAP_CHANCE: 0.35,
     MAX_FLANS: 4,
-    MOVE_SPEED: 490,
     MOVE_SPEED_MIN: 420,
     MOVE_SPEED_MAX: 820,
     MOVE_SPEED_RATIO: 0.85,

@@ -1,4 +1,4 @@
-import { CONFIG, spawnIntervalFor, multiplierFor } from './config.js';
+import { CONFIG, spawnIntervalFor, multiplierFor, moveSpeedFor, playfieldBounds } from './config.js';
 import { clamp, distance } from './utils.js';
 import { Input } from './input.js';
 import { AudioManager } from './audio.js';
@@ -31,7 +31,9 @@ export class Game {
         this.lastTime = 0;
         this.spawnTimer = 0;
         this.secondSpawnIn = 0;
+        this.dustTimer = 0;
         this.rafId = null;
+        this.resizeRaf = null;
         this.best = this._loadBest();
 
         this.ui.bind({
@@ -42,24 +44,42 @@ export class Game {
             onMute: () => this.toggleMute()
         });
 
-        window.addEventListener('resize', () => this.resize());
+        window.addEventListener('resize', () => this._scheduleResize());
         this.resize();
         this.ui.show('start');
         this.ui.updateHUD(this);
+    }
+
+    _scheduleResize() {
+        if (this.resizeRaf !== null) return;
+        this.resizeRaf = requestAnimationFrame(() => {
+            this.resizeRaf = null;
+            this.resize();
+        });
     }
 
     resize() {
         const wrapper = document.getElementById('gameWrapper');
         const width = wrapper.clientWidth;
         const height = wrapper.clientHeight;
-        const scale = this.renderer.resize(width, height);
+        const previousWidth = this.renderer.width;
+        this.renderer.resize(width, height);
         this.input.setWidth(width);
 
         if (this.purin.x === 0) this.purin.reset(width);
-        else this.purin.resize(scale);
+        else this.purin.reposition(previousWidth, width);
 
+        const bounds = playfieldBounds(width);
+        const oldBounds = playfieldBounds(previousWidth || width);
+        const oldSpan = Math.max(1, oldBounds.right - oldBounds.left);
         for (const flan of this.flanes) {
-            flan.x = clamp(flan.x * scale, flan.size, width - flan.size);
+            const ratio = clamp((flan.x - oldBounds.left) / oldSpan, 0, 1);
+            const margin = flan.size * 0.75;
+            flan.x = clamp(
+                bounds.left + ratio * (bounds.right - bounds.left),
+                bounds.left + margin,
+                bounds.right - margin
+            );
         }
 
         if (!this.running) this.renderer.draw(this.purin, this.flanes, this.particles);
@@ -78,6 +98,7 @@ export class Game {
         this.flanes.length = 0;
         this.spawnTimer = 0;
         this.secondSpawnIn = CONFIG.FIRST_SPAWN_DELAY;
+        this.dustTimer = 0;
         this.particles.clear();
         this.purin.reset(this.renderer.width);
         this.input.clear();
@@ -112,6 +133,7 @@ export class Game {
         this.audio.update(dt);
         this.particles.update(dt);
         this.purin.update(dt, this.input.axis, this.renderer.width, this.input.targetX);
+        this._emitDust(dt);
 
         this.spawnTimer += dt;
         if (this.spawnTimer >= spawnIntervalFor(this.level)) {
@@ -149,6 +171,22 @@ export class Game {
         }
     }
 
+    _emitDust(dt) {
+        this.dustTimer = Math.max(0, this.dustTimer - dt);
+        if (this.dustTimer > 0) return;
+
+        const dir = Math.sign(this.purin.vx) || this.purin.facing;
+        const speed = moveSpeedFor(this.renderer.width);
+        const fast = Math.abs(this.purin.vx) >= speed * CONFIG.DUST_SPEED_RATIO;
+        if (!this.purin.justTurned && !fast) return;
+
+        const footX = this.purin.x - dir * CONFIG.PURIN_SIZE * 0.18;
+        const footY = this.renderer.groundY - 2;
+        const count = this.purin.justTurned ? 4 : 1;
+        for (let i = 0; i < count; i++) this.particles.dust(footX, footY, dir);
+        this.dustTimer = CONFIG.DUST_INTERVAL;
+    }
+
     spawnFlan() {
         if (!this.running || this.paused) return;
         this.flanes.push(createFlan(this.renderer.width, this.level));
@@ -158,6 +196,7 @@ export class Game {
         this.combo++;
         this.flansEaten++;
         this.purin.bounce();
+        this.purin.setExpression('happy', CONFIG.HAPPY_DURATION);
         this.particles.burst(flan.x, flan.y);
 
         const multiplier = multiplierFor(this.combo);
@@ -193,6 +232,7 @@ export class Game {
         this.combo = 0;
         this.lives--;
         this.purin.bounce();
+        this.purin.setExpression('hurt', CONFIG.HURT_DURATION);
         this.audio.playLose();
         this.renderer.shake();
         this.renderer.flash();
