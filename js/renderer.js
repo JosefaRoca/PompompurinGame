@@ -1,13 +1,15 @@
 import { CONFIG, SKY_PHASES, phaseForLevel } from './config.js';
 import { randomFlower } from './entities.js';
-import { rnd } from './utils.js';
+import { clamp, rnd } from './utils.js';
 
 export class Renderer {
     constructor(canvas) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
-        this.background = document.createElement('canvas');
-        this.bgCtx = this.background.getContext('2d');
+        this.skyLayer = document.createElement('canvas');
+        this.skyCtx = this.skyLayer.getContext('2d');
+        this.landLayer = document.createElement('canvas');
+        this.landCtx = this.landLayer.getContext('2d');
         this.dpr = 1;
         this.width = 0;
         this.height = 0;
@@ -17,6 +19,8 @@ export class Renderer {
         this.flowers = [];
         this.clouds = [];
         this.stars = [];
+        this.bushes = [];
+        this.fencePosts = [];
         this.phase = 'day';
         this.time = 0;
     }
@@ -28,7 +32,7 @@ export class Renderer {
         this.height = height;
         this.groundY = height - 75;
 
-        for (const surface of [this.canvas, this.background]) {
+        for (const surface of [this.canvas, this.skyLayer, this.landLayer]) {
             surface.width = Math.round(width * this.dpr);
             surface.height = Math.round(height * this.dpr);
         }
@@ -36,24 +40,40 @@ export class Renderer {
         this.canvas.style.width = `${width}px`;
         this.canvas.style.height = `${height}px`;
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-        this.bgCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.skyCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.landCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
         this.flowers = Array.from(
             { length: CONFIG.FLOWER_COUNT },
             () => randomFlower(width, this.groundY)
         );
-        this.clouds = Array.from({ length: CONFIG.CLOUD_COUNT }, () => ({
-            x: rnd(-40, width),
-            y: rnd(45, Math.max(90, this.groundY * 0.45)),
-            scale: rnd(0.6, 1.4),
-            speed: rnd(8, 22)
-        }));
+        this.clouds = Array.from({ length: CONFIG.CLOUD_COUNT }, (_, i) => {
+            const near = i % 2 === 0;
+            return {
+                x: rnd(-60, width),
+                y: rnd(40, Math.max(90, this.groundY * 0.42)),
+                scale: near ? rnd(1, 1.45) : rnd(0.55, 0.9),
+                speed: near ? rnd(14, 24) : rnd(6, 12)
+            };
+        });
         this.stars = Array.from({ length: CONFIG.STAR_COUNT }, () => ({
             x: rnd(0, width),
             y: rnd(25, Math.max(60, this.groundY * 0.6)),
             radius: rnd(0.8, 2),
             offset: rnd(0, Math.PI * 2)
         }));
+
+        const bushCount = Math.max(4, Math.round(width / 160));
+        this.bushes = Array.from({ length: bushCount }, (_, i) => ({
+            x: (i + rnd(0.15, 0.85)) * (width / bushCount),
+            radius: rnd(14, 28),
+            lobes: [rnd(0.7, 1), rnd(0.55, 0.85), rnd(0.6, 0.9)]
+        }));
+
+        const postSpacing = Math.max(72, width / 14);
+        this.fencePosts = [];
+        for (let x = 16; x < width - 10; x += postSpacing) this.fencePosts.push(x);
+
         this._drawBackground();
 
         return previousWidth > 0 ? width / previousWidth : 1;
@@ -81,7 +101,7 @@ export class Renderer {
 
         for (const cloud of this.clouds) {
             cloud.x += cloud.speed * dt;
-            if (cloud.x - 60 * cloud.scale > this.width) cloud.x = -60 * cloud.scale;
+            if (cloud.x - 70 * cloud.scale > this.width) cloud.x = -70 * cloud.scale;
         }
     }
 
@@ -95,8 +115,9 @@ export class Renderer {
             ctx.translate(rnd(-strength, strength), rnd(-strength * 0.6, strength * 0.6));
         }
 
-        ctx.drawImage(this.background, 0, 0, this.width, this.height);
+        ctx.drawImage(this.skyLayer, 0, 0, this.width, this.height);
         this._drawSkyLayer(ctx);
+        ctx.drawImage(this.landLayer, 0, 0, this.width, this.height);
         this._drawShadows(ctx, purin, flanes);
 
         for (const flan of flanes) this._drawFlan(ctx, flan);
@@ -132,9 +153,10 @@ export class Renderer {
         for (const cloud of this.clouds) {
             const scale = cloud.scale;
             ctx.beginPath();
-            ctx.ellipse(cloud.x, cloud.y, 30 * scale, 12 * scale, 0, 0, Math.PI * 2);
-            ctx.ellipse(cloud.x + 22 * scale, cloud.y - 6 * scale, 24 * scale, 14 * scale, 0, 0, Math.PI * 2);
-            ctx.ellipse(cloud.x - 22 * scale, cloud.y + 2 * scale, 22 * scale, 10 * scale, 0, 0, Math.PI * 2);
+            ctx.ellipse(cloud.x, cloud.y, 34 * scale, 12 * scale, 0, 0, Math.PI * 2);
+            ctx.ellipse(cloud.x + 24 * scale, cloud.y - 7 * scale, 25 * scale, 15 * scale, 0, 0, Math.PI * 2);
+            ctx.ellipse(cloud.x - 24 * scale, cloud.y + 2 * scale, 23 * scale, 10 * scale, 0, 0, Math.PI * 2);
+            ctx.ellipse(cloud.x + 2 * scale, cloud.y - 12 * scale, 18 * scale, 12 * scale, 0, 0, Math.PI * 2);
             ctx.fill();
         }
         ctx.restore();
@@ -143,7 +165,7 @@ export class Renderer {
     _drawShadows(ctx, purin, flanes) {
         ctx.save();
 
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
         ctx.beginPath();
         ctx.ellipse(
             purin.x,
@@ -157,9 +179,9 @@ export class Renderer {
         ctx.fill();
 
         for (const flan of flanes) {
-            const progress = Math.min(1, Math.max(0, flan.y / this.groundY));
-            const radius = flan.size * (0.18 + progress * 0.34);
-            ctx.fillStyle = `rgba(15, 25, 10, ${0.04 + progress * 0.18})`;
+            const progress = clamp((flan.y - 50) / Math.max(1, this.groundY - 50), 0, 1);
+            const radius = flan.size * (0.16 + progress * 0.34);
+            ctx.fillStyle = `rgba(0, 0, 0, ${0.05 + progress * 0.13})`;
             ctx.beginPath();
             ctx.ellipse(flan.x, this.groundY + 2, radius, radius * 0.24, 0, 0, Math.PI * 2);
             ctx.fill();
@@ -169,7 +191,12 @@ export class Renderer {
     }
 
     _drawBackground() {
-        const ctx = this.bgCtx;
+        this._drawSkyBackdrop();
+        this._drawLandscape();
+    }
+
+    _drawSkyBackdrop() {
+        const ctx = this.skyCtx;
         const { width: W, height: H, groundY } = this;
         const palette = SKY_PHASES[this.phase];
 
@@ -180,7 +207,6 @@ export class Renderer {
         ctx.fillStyle = sky;
         ctx.fillRect(0, 0, W, H);
 
-        ctx.save();
         const sunX = W * palette.sunX;
         const sunY = H * palette.sunY;
         const sun = ctx.createRadialGradient(sunX, sunY, 5, sunX, sunY, palette.sunRadius);
@@ -191,20 +217,60 @@ export class Renderer {
         ctx.beginPath();
         ctx.arc(sunX, sunY, palette.sunRadius, 0, Math.PI * 2);
         ctx.fill();
+    }
+
+    _drawHill(ctx, color, baseY, amplitude, phaseOffset) {
+        const { width: W, height: H } = this;
+        const steps = 5;
+        const stepW = (W + 40) / steps;
+
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(-20, H);
+        ctx.lineTo(-20, baseY);
+
+        for (let i = 0; i < steps; i++) {
+            const x0 = -20 + i * stepW;
+            const x1 = x0 + stepW;
+            const peak = baseY - amplitude * (0.55 + 0.45 * Math.sin(i * 1.7 + phaseOffset));
+            const endY = baseY + Math.sin(i * 2.3 + phaseOffset) * 6;
+            ctx.quadraticCurveTo(x0 + stepW * 0.5, peak, x1, endY);
+        }
+
+        ctx.lineTo(W + 20, H);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    _drawLandscape() {
+        const ctx = this.landCtx;
+        const { width: W, height: H, groundY } = this;
+        const palette = SKY_PHASES[this.phase];
+
+        ctx.clearRect(0, 0, W, H);
+
+        this._drawHill(ctx, palette.hillFar, groundY - 26, Math.min(72, H * 0.1), 0.4);
+        this._drawHill(ctx, palette.hillNear, groundY - 10, Math.min(42, H * 0.06), 2.1);
+
+        ctx.save();
+        ctx.fillStyle = palette.fence;
+        ctx.fillRect(0, groundY - 19, W, 4);
+        ctx.fillRect(0, groundY - 10, W, 4);
+        for (const x of this.fencePosts) {
+            ctx.fillRect(x, groundY - 27, 7, 29);
+        }
         ctx.restore();
 
         ctx.save();
-        ctx.fillStyle = palette.leaves[0];
-        ctx.beginPath();
-        ctx.arc(0, 0, 110, 0, Math.PI * 2);
-        ctx.arc(W, 0, 80, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = palette.leaves[1];
-        ctx.beginPath();
-        ctx.arc(-20, -10, 90, 0, Math.PI * 2);
-        ctx.arc(W + 10, -20, 65, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = palette.bush;
+        for (const bush of this.bushes) {
+            const r = bush.radius;
+            ctx.beginPath();
+            ctx.ellipse(bush.x, groundY - r * 0.35, r * bush.lobes[0], r * 0.7, 0, 0, Math.PI * 2);
+            ctx.ellipse(bush.x - r * 0.6, groundY - r * 0.2, r * bush.lobes[1], r * 0.55, 0, 0, Math.PI * 2);
+            ctx.ellipse(bush.x + r * 0.6, groundY - r * 0.2, r * bush.lobes[2], r * 0.55, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
         ctx.restore();
 
         ctx.save();
@@ -247,7 +313,7 @@ export class Renderer {
     }
 
     _drawPurin(ctx, purin) {
-        const { x, facing, frame, squash, time } = purin;
+        const { x, facing, frame, squash, time, expression } = purin;
         const y = this.groundY;
         const s = CONFIG.PURIN_SIZE;
         const moving = purin.moving;
@@ -256,6 +322,7 @@ export class Renderer {
         ctx.save();
         ctx.translate(x, y);
         if (facing < 0) ctx.scale(-1, 1);
+        if (expression === 'hurt') ctx.translate(Math.sin(time * 45) * 1.8, 0);
         if (squash > 0) ctx.scale(1 + squash * 0.14, 1 - squash * 0.16);
 
         ctx.fillStyle = '#f5c530';
@@ -303,33 +370,67 @@ export class Renderer {
         ctx.stroke();
         ctx.restore();
 
-        ctx.fillStyle = '#3d2000';
-        ctx.beginPath();
-        ctx.arc(-s * 0.15, -s * 0.45 + bob, s * 0.04, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(s * 0.15, -s * 0.45 + bob, s * 0.04, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(0, -s * 0.4 + bob, s * 0.025, 0, Math.PI * 2);
-        ctx.fill();
-
+        const eyeY = -s * 0.45 + bob;
+        const mouthY = -s * 0.37 + bob;
         ctx.strokeStyle = '#3d2000';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.4;
         ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(-s * 0.04, -s * 0.37 + bob, s * 0.04, 0.2, Math.PI - 0.2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(s * 0.04, -s * 0.37 + bob, s * 0.04, 0.2, Math.PI - 0.2);
-        ctx.stroke();
 
-        ctx.fillStyle = 'rgba(255,160,175,0.75)';
+        if (expression === 'happy') {
+            for (const cx of [-s * 0.15, s * 0.15]) {
+                ctx.beginPath();
+                ctx.moveTo(cx - s * 0.055, eyeY + s * 0.02);
+                ctx.lineTo(cx, eyeY - s * 0.035);
+                ctx.lineTo(cx + s * 0.055, eyeY + s * 0.02);
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#3d2000';
+            ctx.beginPath();
+            ctx.arc(0, mouthY - s * 0.01, s * 0.07, 0.1, Math.PI - 0.1);
+            ctx.closePath();
+            ctx.fill();
+        } else if (expression === 'hurt') {
+            ctx.beginPath();
+            ctx.moveTo(-s * 0.2, eyeY - s * 0.04);
+            ctx.lineTo(-s * 0.1, eyeY);
+            ctx.lineTo(-s * 0.2, eyeY + s * 0.04);
+            ctx.moveTo(s * 0.2, eyeY - s * 0.04);
+            ctx.lineTo(s * 0.1, eyeY);
+            ctx.lineTo(s * 0.2, eyeY + s * 0.04);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0, mouthY + s * 0.04, s * 0.045, Math.PI + 0.2, -0.2);
+            ctx.stroke();
+        } else {
+            ctx.fillStyle = '#3d2000';
+            ctx.beginPath();
+            ctx.arc(-s * 0.15, eyeY, s * 0.04, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(s * 0.15, eyeY, s * 0.04, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(0, -s * 0.4 + bob, s * 0.025, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(-s * 0.04, mouthY, s * 0.04, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(s * 0.04, mouthY, s * 0.04, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = expression === 'happy'
+            ? 'rgba(255, 120, 150, 0.9)'
+            : expression === 'hurt'
+                ? 'rgba(160, 190, 220, 0.65)'
+                : 'rgba(255, 160, 175, 0.75)';
         ctx.beginPath();
-        ctx.ellipse(-s * 0.24, -s * 0.37 + bob, s * 0.06, s * 0.04, 0, 0, Math.PI * 2);
+        ctx.ellipse(-s * 0.24, mouthY, s * 0.06, s * 0.04, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
-        ctx.ellipse(s * 0.24, -s * 0.37 + bob, s * 0.06, s * 0.04, 0, 0, Math.PI * 2);
+        ctx.ellipse(s * 0.24, mouthY, s * 0.06, s * 0.04, 0, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.restore();
