@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff3da"/>
+      <stop offset="55%" stop-color="#e3f7ff"/>
+      <stop offset="100%" stop-color="#c8f2e2"/>
+    </linearGradient>
+    <radialGradient id="sun">
+      <stop offset="0%" stop-color="#fffbd6" stop-opacity="1"/>
+      <stop offset="60%" stop-color="#ffe999" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#ffe999" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7bc44c"/>
+      <stop offset="100%" stop-color="#3f741f"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#sky)"/>
+  <circle cx="200" cy="130" r="170" fill="url(#sun)"/>
+  <g fill="#ffffff" opacity="0.85">
+    <ellipse cx="950" cy="105" rx="55" ry="18"/>
+    <ellipse cx="985" cy="92" rx="40" ry="24"/>
+    <ellipse cx="915" cy="110" rx="35" ry="15"/>
+    <ellipse cx="380" cy="170" rx="42" ry="14"/>
+    <ellipse cx="405" cy="160" rx="30" ry="18"/>
+  </g>
+  <path d="M0 490 Q180 390 380 470 Q590 380 820 460 Q1020 390 1200 465 L1200 630 L0 630 Z" fill="#a9dd8c"/>
+  <path d="M0 520 Q220 445 460 510 Q700 435 960 505 Q1100 470 1200 505 L1200 630 L0 630 Z" fill="#85c963"/>
+  <rect y="530" width="1200" height="100" fill="url(#grass)"/>
+  <rect y="528" width="1200" height="6" fill="#9be366"/>
+  <g font-family="Fredoka One, Nunito, sans-serif" font-weight="800">
+    <text x="90" y="230" font-size="118" fill="#c07800" stroke="#fff8e7" stroke-width="10" paint-order="stroke">MOCHI</text>
+    <text x="95" y="320" font-size="64" fill="#5c3800" stroke="#ffffff" stroke-width="7" paint-order="stroke">¡A Cazar Flanes!</text>
+    <rect x="95" y="365" width="430" height="56" rx="28" fill="#ffe56f" stroke="#c07800" stroke-width="4"/>
+    <text x="310" y="403" font-size="26" fill="#5c3800" text-anchor="middle">Atrapa flanes · Sube de nivel · Juega gratis</text>
+  </g>
+  <image href="./mochi-happy.svg" x="735" y="170" width="380" height="380"/>
+  <image href="./flan.svg" x="630" y="115" width="115" height="115" transform="rotate(-14 687 172)"/>
+  <image href="./flan-gold.svg" x="1060" y="240" width="100" height="100" transform="rotate(12 1110 290)"/>
+  <image href="./flan.svg" x="1010" y="430" width="90" height="90" transform="rotate(-8 1055 475)"/>
+  <g fill="#fff6b0">
+    <path d="M610 250 L614 264 L628 268 L614 272 L610 286 L606 272 L592 268 L606 264 Z"/>
+    <path d="M1120 150 L1123 161 L1134 164 L1123 167 L1120 178 L1117 167 L1106 164 L1117 161 Z"/>
+  </g>
+</svg>
