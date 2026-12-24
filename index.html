@@ -21,12 +21,15 @@
     <div id="speedAlert"></div>
 
     <div id="hud">
-        <div id="hudTitle">Pompompurin</div>
-        <div id="hudScore">Pts: <span id="scoreVal">0</span></div>
-        <div id="hudLevel">Niv <span id="levelVal">1</span></div>
-        <div id="hudLives">❤️❤️❤️</div>
-        <button id="muteBtn" title="Silenciar" aria-label="Silenciar"><i data-lucide="volume-2" width="22" height="22"></i></button>
-        <button id="pauseIconBtn" title="Pausar juego" aria-label="Pausar juego"><i data-lucide="pause" width="22" height="22"></i></button>
+        <div class="hudGroup hudLeft">
+            <div class="hudPill hudPill--score" aria-label="Puntos">Pts <span id="scoreVal">0</span></div>
+            <div class="hudPill hudPill--level" aria-label="Nivel">Niv <span id="levelVal">1</span></div>
+        </div>
+        <div class="hudGroup hudRight">
+            <div class="hudPill hudPill--lives" id="hudLives" aria-label="Vidas">❤️❤️❤️</div>
+            <button class="hudPill hudIconBtn" id="muteBtn" title="Silenciar" aria-label="Silenciar"><i data-lucide="volume-2" width="20" height="20"></i></button>
+            <button class="hudPill hudIconBtn" id="pauseIconBtn" title="Pausar juego" aria-label="Pausar juego"><i data-lucide="pause" width="20" height="20"></i></button>
+        </div>
     </div>
 
     <div class="overlay" id="startScreen">
