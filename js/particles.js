@@ -43,6 +43,25 @@ export class ParticleSystem {
         });
     }
 
+    /** Nube de polvo sutil bajo los pies al correr o cambiar de dirección. */
+    dust(x, y, dir) {
+        if (this.items.length >= CONFIG.MAX_PARTICLES) return;
+
+        const life = rnd(0.25, 0.45);
+        this.items.push({
+            kind: 'dust',
+            x: x + rnd(-6, 6),
+            y: y + rnd(-2, 2),
+            vx: -dir * rnd(28, 72) + rnd(-12, 12),
+            vy: rnd(-38, -12),
+            gravity: 95,
+            life,
+            maxLife: life,
+            size: rnd(3, 7),
+            rotation: 0
+        });
+    }
+
     update(dt) {
         for (let i = this.items.length - 1; i >= 0; i--) {
             const item = this.items[i];
@@ -56,6 +75,11 @@ export class ParticleSystem {
             item.x += item.vx * dt;
             item.y += item.vy * dt;
             item.vy += item.gravity * dt;
+            if (item.kind === 'dust') item.size += dt * 9;
+        }
+
+        if (this.items.length > CONFIG.MAX_PARTICLES) {
+            this.items.splice(0, this.items.length - CONFIG.MAX_PARTICLES);
         }
     }
 
@@ -69,6 +93,16 @@ export class ParticleSystem {
         for (const item of this.items) {
             const progress = 1 - item.life / item.maxLife;
             ctx.globalAlpha = Math.max(0, 1 - progress);
+
+            if (item.kind === 'dust') {
+                ctx.fillStyle = 'rgba(236, 214, 166, 0.75)';
+                ctx.beginPath();
+                ctx.arc(item.x, item.y, item.size, 0, Math.PI * 2);
+                ctx.fill();
+                continue;
+            }
+
+            ctx.save();
             ctx.translate(item.x, item.y);
             ctx.rotate(item.rotation * progress);
 
@@ -84,8 +118,7 @@ export class ParticleSystem {
                 ctx.fillText(item.text, 0, 0);
             }
 
-            ctx.rotate(-item.rotation * progress);
-            ctx.translate(-item.x, -item.y);
+            ctx.restore();
         }
 
         ctx.restore();
