@@ -1,0 +1,12 @@
+{
+    "name": "mochi-cazar-flanes",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "description": "Mochi - ¡A Cazar Flanes!: juego arcade gratuito para navegador",
+    "scripts": {
+        "test": "node --test",
+        "check": "node scripts/check.mjs",
+        "verify": "npm run check && npm test"
+    }
+}
