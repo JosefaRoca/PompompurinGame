@@ -1,6 +1,7 @@
 import { CONFIG, spawnIntervalFor, multiplierFor, moveSpeedFor, playfieldBounds } from './config.js';
 import { clamp, distance } from './utils.js';
 import { Input } from './input.js';
+import { Assets } from './assets.js';
 import { AudioManager } from './audio.js';
 import { ParticleSystem } from './particles.js';
 import { Renderer } from './renderer.js';
@@ -9,13 +10,17 @@ import { UI } from './ui.js';
 
 export class Game {
     constructor(canvas) {
-        this.renderer = new Renderer(canvas);
-        this.particles = new ParticleSystem();
+        this.assets = new Assets();
+        this.renderer = new Renderer(canvas, this.assets);
+        this.particles = new ParticleSystem(this.assets);
         this.audio = new AudioManager();
         this.ui = new UI();
         this.purin = new Purin();
         this.input = new Input({
-            onPause: () => this.togglePause(),
+            onPause: () => {
+                this.audio.playUiClick();
+                this.togglePause();
+            },
             onConfirm: () => this.handleConfirm(),
             onBlur: () => this.pauseOnBlur()
         });
@@ -32,22 +37,42 @@ export class Game {
         this.spawnTimer = 0;
         this.secondSpawnIn = 0;
         this.dustTimer = 0;
+        this.hitStop = 0;
         this.rafId = null;
         this.resizeRaf = null;
         this.best = this._loadBest();
 
         this.ui.bind({
-            onStart: () => this.start(),
-            onRestart: () => this.start(),
-            onResume: () => this.resume(),
-            onPause: () => this.togglePause(),
-            onMute: () => this.toggleMute()
+            onStart: () => {
+                this.audio.playUiClick();
+                this.start();
+            },
+            onRestart: () => {
+                this.audio.playUiClick();
+                this.start();
+            },
+            onResume: () => {
+                this.audio.playUiClick();
+                this.resume();
+            },
+            onPause: () => {
+                this.audio.playUiClick();
+                this.togglePause();
+            },
+            onMute: () => {
+                this.audio.playUiClick();
+                this.toggleMute();
+            }
         });
 
         window.addEventListener('resize', () => this._scheduleResize());
         this.resize();
         this.ui.show('start');
         this.ui.updateHUD(this);
+
+        this.assets.load().then(() => {
+            if (!this.running) this.renderer.draw(this.purin, this.flanes, this.particles);
+        });
     }
 
     _scheduleResize() {
@@ -99,6 +124,7 @@ export class Game {
         this.spawnTimer = 0;
         this.secondSpawnIn = CONFIG.FIRST_SPAWN_DELAY;
         this.dustTimer = 0;
+        this.hitStop = 0;
         this.particles.clear();
         this.purin.reset(this.renderer.width);
         this.input.clear();
@@ -121,7 +147,8 @@ export class Game {
         this.lastTime = timestamp;
 
         if (!this.paused) {
-            this.update(dt);
+            if (this.hitStop > 0) this.hitStop = Math.max(0, this.hitStop - dt);
+            else this.update(dt);
             this.renderer.update(dt);
         }
 
@@ -193,6 +220,7 @@ export class Game {
     }
 
     eatFlan(flan) {
+        this.hitStop = CONFIG.HIT_STOP;
         this.combo++;
         this.flansEaten++;
         this.purin.bounce();
@@ -210,7 +238,7 @@ export class Game {
 
             this.audio.playGolden();
             this.ui.celebrateGolden(flan.x, flan.y, this.renderer.width, this.renderer.height);
-            this.particles.floatText(flan.x, flan.y - flan.size, healed ? `+${points} 🌟 ❤️` : `+${points} 🌟`);
+            this.particles.floatText(flan.x, flan.y - flan.size, healed ? `+${points} · +1 Vida` : `+${points}`);
             this.ui.updateHUD(this, { scoreChanged: true, livesChanged: healed });
         } else {
             const points = 10 * this.level * multiplier;
@@ -220,7 +248,7 @@ export class Game {
             this.particles.floatText(
                 flan.x,
                 flan.y - flan.size,
-                `+${points}${multiplier > 1 ? ` x${multiplier}` : ''} ✨`
+                `+${points}${multiplier > 1 ? ` x${multiplier}` : ''}`
             );
             this.ui.updateHUD(this, { scoreChanged: true });
         }
@@ -250,15 +278,15 @@ export class Game {
         this.particles.floatText(
             this.renderer.width / 2,
             this.renderer.height / 2 - 40,
-            `¡Nivel ${this.level}! ⚡`
+            `¡Nivel ${this.level}!`
         );
 
         if (this.level === CONFIG.TRAP_LEVEL) {
-            this.ui.alert('🚨 ¡CUIDADO! Flanes sorpresa activados 💥');
+            this.ui.alert('¡CUIDADO! Flanes bomba activados');
             return;
         }
 
-        const messages = ['', '', '¡Velocidad Dulce! ⚡', '¡Mantén el ritmo! 🎵', '¡Lluvia de Azúcar! 🔥'];
+        const messages = ['', '', '¡Velocidad Dulce!', '¡Mantén el ritmo!', '¡Lluvia de Azúcar!'];
         const message = messages[Math.min(this.level, messages.length - 1)];
         if (message) this.ui.alert(message);
     }
@@ -290,6 +318,7 @@ export class Game {
     }
 
     handleConfirm() {
+        this.audio.playUiClick();
         if (!this.running) this.start();
         else if (this.paused) this.resume();
     }

@@ -43,6 +43,10 @@ class FallbackAudio {
         this.tone(784, 'sine', 0.1, 0.01, 0.18, 1318);
     }
 
+    playUiClick() {
+        this.tone(660, 'sine', 0.06, 0.004, 0.05, 880);
+    }
+
     tone(frequency, type, peak, attack, decay, slideTo = null) {
         if (this.muted) return;
 
@@ -180,6 +184,17 @@ export class AudioManager {
         }
 
         this.fallback.playGolden();
+    }
+
+    playUiClick() {
+        if (this.muted) return;
+
+        if (this.ready && this.tone) {
+            this.effectSynth.triggerAttackRelease(880, '32n', this.tone.now(), 0.3);
+            return;
+        }
+
+        this.fallback.playUiClick();
     }
 
     playLose() {
