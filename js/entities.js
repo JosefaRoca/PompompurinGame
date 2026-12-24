@@ -114,7 +114,8 @@ export function createFlan(width, level) {
         isGolden,
         wobble: rnd(0, Math.PI * 2),
         wobbleSpeed: isTrap || isGolden ? 0 : rnd(3, 6),
-        sparkle: rnd(0, Math.PI * 2)
+        sparkle: rnd(0, Math.PI * 2),
+        spawnAge: 0
     };
 }
 
@@ -122,6 +123,7 @@ export function updateFlan(flan, dt) {
     flan.y += flan.vy * dt;
     flan.wobble += flan.wobbleSpeed * dt;
     flan.sparkle += dt * 3;
+    flan.spawnAge += dt;
 }
 
 export function randomFlower(width, groundTop) {

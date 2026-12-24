@@ -1,10 +1,11 @@
 import { CONFIG, SKY_PHASES, phaseForLevel } from './config.js';
 import { randomFlower } from './entities.js';
-import { clamp, rnd } from './utils.js';
+import { clamp, easeOutCubic, rnd } from './utils.js';
 
 export class Renderer {
-    constructor(canvas) {
+    constructor(canvas, assets = null) {
         this.canvas = canvas;
+        this.assets = assets;
         this.ctx = canvas.getContext('2d');
         this.skyLayer = document.createElement('canvas');
         this.skyCtx = this.skyLayer.getContext('2d');
@@ -325,6 +326,15 @@ export class Renderer {
         if (expression === 'hurt') ctx.translate(Math.sin(time * 45) * 1.8, 0);
         if (squash > 0) ctx.scale(1 + squash * 0.14, 1 - squash * 0.16);
 
+        const sprite = this.assets && this.assets.get(`mochi-${expression}`);
+        if (sprite) {
+            const spriteBob = moving ? Math.sin(frame * Math.PI / 2) * 3 : Math.sin(time * 6.3) * 1.5;
+            const size = s * 1.35;
+            ctx.drawImage(sprite, -size / 2, -size * 0.94 + spriteBob, size, size);
+            ctx.restore();
+            return;
+        }
+
         ctx.fillStyle = '#f5c530';
         ctx.strokeStyle = '#b88a00';
         ctx.lineWidth = 2;
@@ -439,6 +449,22 @@ export class Renderer {
     _drawFlan(ctx, flan) {
         const { x, y, size: s, isTrap } = flan;
         const tilt = isTrap ? 0 : Math.sin(flan.wobble) * 0.08;
+        const sprite = this.assets && this.assets.get(
+            flan.isGolden ? 'flan-gold' : isTrap ? 'flan-bomb' : 'flan'
+        );
+
+        if (sprite) {
+            const entry = easeOutCubic(clamp((flan.spawnAge ?? 1) / CONFIG.FLAN_ENTRY_DURATION, 0, 1));
+            const size = s * 1.15;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(tilt * 0.8);
+            ctx.globalAlpha = entry;
+            ctx.scale(0.45 + 0.55 * entry, 0.45 + 0.55 * entry);
+            ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
+            ctx.restore();
+            return;
+        }
 
         ctx.save();
         ctx.translate(x, y);

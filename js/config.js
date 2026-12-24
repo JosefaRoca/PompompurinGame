@@ -38,7 +38,9 @@ export const CONFIG = Object.freeze({
     DUST_INTERVAL: 0.055,
     DUST_SPEED_RATIO: 0.7,
     MAX_PARTICLES: 160,
-    POINT_EMOJIS: ['✨', '⭐', '💖'],
+    HIT_STOP: 0.06,
+    FLAN_ENTRY_DURATION: 0.22,
+    POINT_SPRITES: ['sparkle', 'star', 'heart'],
     FLOWER_COLORS: ['#ff6b8b', '#ff4757', '#ffffff', '#ffa502', '#1e90ff', '#ed4c67'],
     BEST_SCORE_KEY: 'pompompurin.bestScore'
 });

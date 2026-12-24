@@ -2,7 +2,8 @@ import { CONFIG } from './config.js';
 import { rnd, rndInt } from './utils.js';
 
 export class ParticleSystem {
-    constructor() {
+    constructor(assets = null) {
+        this.assets = assets;
         this.items = [];
     }
 
@@ -12,8 +13,8 @@ export class ParticleSystem {
             const speed = rnd(45, 100);
 
             this.items.push({
-                kind: 'emoji',
-                text: CONFIG.POINT_EMOJIS[rndInt(0, CONFIG.POINT_EMOJIS.length - 1)],
+                kind: 'sprite',
+                sprite: CONFIG.POINT_SPRITES[rndInt(0, CONFIG.POINT_SPRITES.length - 1)],
                 x,
                 y,
                 vx: Math.cos(angle) * speed,
@@ -99,6 +100,22 @@ export class ParticleSystem {
                 ctx.beginPath();
                 ctx.arc(item.x, item.y, item.size, 0, Math.PI * 2);
                 ctx.fill();
+                continue;
+            }
+
+            if (item.kind === 'sprite') {
+                const image = this.assets && this.assets.get(item.sprite);
+                ctx.save();
+                ctx.translate(item.x, item.y);
+                ctx.rotate(item.rotation * progress);
+                if (image) {
+                    ctx.drawImage(image, -item.size / 2, -item.size / 2, item.size, item.size);
+                } else {
+                    ctx.font = `${item.size}px sans-serif`;
+                    ctx.fillStyle = '#ffd93b';
+                    ctx.fillText('✦', 0, 0);
+                }
+                ctx.restore();
                 continue;
             }
 
