@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://josefaroca.github.io/PompompurinGame/sitemap.xml

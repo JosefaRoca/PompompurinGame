@@ -6,6 +6,16 @@
     <title>Mochi - ¡A Cazar Flanes!</title>
     <meta name="description" content="¡Acompaña a Mochi a atrapar flanes gigantes antes de que caigan al pasto! Juega gratis en el navegador." />
     <meta name="theme-color" content="#ffe56f" />
+    <meta name="color-scheme" content="light" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Mochi" />
+    <link rel="canonical" href="https://josefaroca.github.io/PompompurinGame/" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://unpkg.com" crossorigin />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_ES" />
     <meta property="og:title" content="Mochi - ¡A Cazar Flanes!" />
@@ -15,8 +25,25 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
     <link href="https://fonts.googleapis.com/css?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./style.css" />
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Mochi - ¡A Cazar Flanes!",
+        "description": "Acompaña a Mochi a atrapar flanes gigantes antes de que caigan al pasto. Juego de arcade gratuito para navegador.",
+        "image": "https://josefaroca.github.io/PompompurinGame/assets/cover-og.png",
+        "url": "https://josefaroca.github.io/PompompurinGame/",
+        "inLanguage": "es",
+        "genre": ["Arcade", "Casual"],
+        "playMode": "SinglePlayer",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Any",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+    }
+    </script>
 </head>
 <body>
 <div id="gameWrapper">
@@ -91,10 +118,10 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
-<script src="https://unpkg.com/lucide@1.84.0/dist/umd/lucide.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+<script defer src="https://unpkg.com/lucide@1.84.0/dist/umd/lucide.min.js"></script>
 <script type="module" src="./js/main.js"></script>
 </body>
 </html>

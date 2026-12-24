@@ -1,0 +1,16 @@
+{
+    "name": "Mochi - ¡A Cazar Flanes!",
+    "short_name": "Mochi",
+    "description": "Acompaña a Mochi a atrapar flanes gigantes antes de que caigan al pasto.",
+    "lang": "es",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#fff8e7",
+    "theme_color": "#ffe56f",
+    "icons": [
+        { "src": "./assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+        { "src": "./assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any maskable" }
+    ]
+}
