@@ -53,15 +53,17 @@ body {
     right: 0;
     z-index: 10;
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
     padding-left: max(14px, env(safe-area-inset-left));
     padding-right: max(14px, env(safe-area-inset-right));
     pointer-events: none;
     font-family: 'Fredoka One', cursive;
 }
 
+.hudTop, .hudMeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hudMeta { justify-content: flex-start; }
 .hudGroup { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
 
 .hudPill {
@@ -86,7 +88,30 @@ body {
 
 .hudPill--score { color: var(--purin-brown); }
 .hudPill--level { background: linear-gradient(135deg, var(--purin-yellow), var(--purin-gold)); }
-.hudPill--lives { font-size: 1.05rem; letter-spacing: 1px; }
+.hudPill--lives { gap: 4px; padding: 6px 12px; }
+.hudHeart { width: 20px; height: 20px; display: block; filter: drop-shadow(0 2px 2px rgba(192, 120, 0, 0.25)); }
+.hudPill--progress { gap: 10px; pointer-events: auto; }
+.hudProgressTrack {
+    width: clamp(76px, 22vw, 140px);
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(192, 120, 0, 0.16);
+    border: 1px solid rgba(192, 120, 0, 0.25);
+}
+.hudProgressFill {
+    width: 0%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--purin-gold), var(--purin-amber));
+    transition: width 0.25s ease;
+}
+.hudPill--combo {
+    background: linear-gradient(135deg, #ffe56f, #ffb347);
+    color: var(--purin-dark);
+    font-size: 0.9rem;
+}
+.hidden { display: none !important; }
 
 .hudIconBtn {
     width: 40px;
@@ -162,11 +187,18 @@ button:focus-visible { outline: 3px solid var(--purin-amber); outline-offset: 3p
 
 .bigBtn:hover { filter: brightness(1.05); transform: translateY(-2px); box-shadow: 0 8px 0 var(--purin-brown), 0 12px 18px rgba(0,0,0,0.15); }
 .bigBtn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--purin-brown); }
-.bigPurin { font-size: clamp(3.6rem, 10vw, 4.8rem); margin-bottom: .3rem; line-height: 1; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.06)); }
+.bigPurin {
+    width: clamp(92px, 18vw, 130px);
+    height: auto;
+    display: block;
+    margin: 0 auto .4rem;
+    filter: drop-shadow(0 5px 10px rgba(192, 120, 0, 0.18));
+}
+.inlineIcon { width: 16px; height: 16px; vertical-align: -3px; }
 
 #speedAlert {
     position: absolute;
-    top: calc(var(--safe-top) + 56px);
+    top: calc(var(--safe-top) + 100px);
     left: 50%;
     translate: -50% 0;
     transform: none;
@@ -220,9 +252,11 @@ button:focus-visible { outline: 3px solid var(--purin-amber); outline-offset: 3p
 
 @media (max-width: 420px) {
     .hudPill { min-height: 36px; padding: 5px 12px; font-size: 0.85rem; }
-    .hudPill--lives { font-size: 0.95rem; }
+    .hudPill--lives { padding: 5px 10px; }
+    .hudHeart { width: 18px; height: 18px; }
     .hudIconBtn { width: 36px; }
     .hudGroup { gap: 6px; }
+    .hudProgressTrack { width: 76px; }
 }
 
 @media (hover: hover) and (pointer: fine) {

@@ -1,3 +1,4 @@
+import { CONFIG, multiplierFor } from './config.js';
 import { Effects } from './effects.js';
 import { Icons } from './icons.js';
 import { clamp } from './utils.js';
@@ -18,6 +19,10 @@ export class UI {
         this.endScore = byId('endScore');
         this.endMsg = byId('endMsg');
         this.endEmoji = byId('endEmoji');
+        this.progressFill = byId('levelProgressFill');
+        this.progressText = byId('levelProgressText');
+        this.comboBadge = byId('comboBadge');
+        this.comboVal = byId('comboVal');
         this.muteButton = byId('muteBtn');
         this.best = byId('bestScoreVal');
         this.effects = new Effects();
@@ -76,7 +81,30 @@ export class UI {
     updateHUD(state, options = {}) {
         this.score.textContent = state.score;
         this.level.textContent = state.level;
-        this.lives.textContent = '❤️'.repeat(Math.max(0, state.lives));
+
+        const hearts = [];
+        for (let i = 0; i < Math.max(0, state.lives); i++) {
+            const heart = document.createElement('img');
+            heart.className = 'hudHeart';
+            heart.src = './assets/heart.svg';
+            heart.alt = 'Vida';
+            hearts.push(heart);
+        }
+        this.lives.replaceChildren(...hearts);
+
+        const progress = (state.flansEaten || 0) % CONFIG.FLANS_PER_LEVEL;
+        if (this.progressFill) {
+            this.progressFill.style.width = `${(progress / CONFIG.FLANS_PER_LEVEL) * 100}%`;
+        }
+        if (this.progressText) {
+            this.progressText.textContent = `${progress}/${CONFIG.FLANS_PER_LEVEL}`;
+        }
+        if (this.comboBadge) {
+            this.comboBadge.classList.toggle('hidden', (state.combo || 0) < CONFIG.COMBO_STEP);
+        }
+        if (this.comboVal) {
+            this.comboVal.textContent = `x${multiplierFor(state.combo || 0)}`;
+        }
 
         if (options.scoreChanged) this.effects.popScore(this.score);
         if (options.livesChanged) this.effects.popLives(this.lives);
@@ -93,10 +121,11 @@ export class UI {
     }
 
     showEnd({ score, level, best, record }) {
-        this.endEmoji.textContent = record ? '🏆🐶' : '😢';
+        this.endEmoji.src = record ? './assets/mochi-happy.svg' : './assets/mochi-hurt.svg';
+        this.endEmoji.alt = record ? 'Mochi celebrando' : 'Mochi con sueño';
         this.endMsg.textContent = record
-            ? '¡Nuevo récord! Pompompurin está felicísimo!'
-            : '¡Pompompurin quedó rellenito de felicidad!';
+            ? '¡Nuevo récord! ¡Mochi está felicísimo!'
+            : '¡Mochi quedó rellenito de felicidad!';
         this.endScore.textContent = `Puntos: ${score} • Nivel: ${level} • Récord: ${best}`;
         this.setBest(best);
 

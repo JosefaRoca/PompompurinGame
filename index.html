@@ -3,15 +3,18 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pompompurin - ¡A Cazar Flanes!</title>
-    <meta name="description" content="¡Acompaña a Pompompurin a atrapar flanes gigantes antes de que caigan al pasto! Juega gratis en el navegador." />
+    <title>Mochi - ¡A Cazar Flanes!</title>
+    <meta name="description" content="¡Acompaña a Mochi a atrapar flanes gigantes antes de que caigan al pasto! Juega gratis en el navegador." />
     <meta name="theme-color" content="#ffe56f" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_ES" />
-    <meta property="og:title" content="Pompompurin - ¡A Cazar Flanes!" />
-    <meta property="og:description" content="¡Acompaña a Pompompurin en su aventura más dulce y glotona! Atrapa flanes, sube de nivel y esquiva los flanes bomba." />
-    <meta name="twitter:card" content="summary" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23ffe56f'/%3E%3Ccircle cx='35' cy='45' r='5' fill='%233d2000'/%3E%3Ccircle cx='65' cy='45' r='5' fill='%233d2000'/%3E%3C/svg%3E" />
+    <meta property="og:title" content="Mochi - ¡A Cazar Flanes!" />
+    <meta property="og:description" content="¡Acompaña a Mochi en su aventura más dulce y glotona! Atrapa flanes, sube de nivel y esquiva los flanes bomba." />
+    <meta property="og:image" content="https://josefaroca.github.io/PompompurinGame/assets/cover-og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
     <link href="https://fonts.googleapis.com/css?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./style.css" />
 </head>
@@ -21,28 +24,41 @@
     <div id="speedAlert"></div>
 
     <div id="hud">
-        <div class="hudGroup hudLeft">
-            <div class="hudPill hudPill--score" aria-label="Puntos">Pts <span id="scoreVal">0</span></div>
-            <div class="hudPill hudPill--level" aria-label="Nivel">Niv <span id="levelVal">1</span></div>
+        <div class="hudTop">
+            <div class="hudGroup hudLeft">
+                <div class="hudPill hudPill--score" aria-label="Puntos">Pts <span id="scoreVal">0</span></div>
+                <div class="hudPill hudPill--level" aria-label="Nivel">Niv <span id="levelVal">1</span></div>
+            </div>
+            <div class="hudGroup hudRight">
+                <div class="hudPill hudPill--lives" id="hudLives" aria-label="Vidas">
+                    <img class="hudHeart" src="./assets/heart.svg" alt="Vida" />
+                    <img class="hudHeart" src="./assets/heart.svg" alt="Vida" />
+                    <img class="hudHeart" src="./assets/heart.svg" alt="Vida" />
+                </div>
+                <button class="hudPill hudIconBtn" id="muteBtn" title="Silenciar" aria-label="Silenciar"><i data-lucide="volume-2" width="20" height="20"></i></button>
+                <button class="hudPill hudIconBtn" id="pauseIconBtn" title="Pausar juego" aria-label="Pausar juego"><i data-lucide="pause" width="20" height="20"></i></button>
+            </div>
         </div>
-        <div class="hudGroup hudRight">
-            <div class="hudPill hudPill--lives" id="hudLives" aria-label="Vidas">❤️❤️❤️</div>
-            <button class="hudPill hudIconBtn" id="muteBtn" title="Silenciar" aria-label="Silenciar"><i data-lucide="volume-2" width="20" height="20"></i></button>
-            <button class="hudPill hudIconBtn" id="pauseIconBtn" title="Pausar juego" aria-label="Pausar juego"><i data-lucide="pause" width="20" height="20"></i></button>
+        <div class="hudMeta">
+            <div class="hudPill hudPill--progress" aria-label="Progreso de nivel">
+                <div class="hudProgressTrack"><div class="hudProgressFill" id="levelProgressFill"></div></div>
+                <span id="levelProgressText">0/5</span>
+            </div>
+            <div class="hudPill hudPill--combo hidden" id="comboBadge" aria-label="Combo">Combo <span id="comboVal">x2</span></div>
         </div>
     </div>
 
     <div class="overlay" id="startScreen">
         <div class="menuCard">
-            <div class="bigPurin">🐶🍮</div>
+            <img class="bigPurin" src="./assets/mochi-happy.svg" alt="Mochi" />
             <h1>¡A Cazar Flanes!</h1>
-            <p class="subtitle">¡Acompaña a Pompompurin en su aventura más dulce y glotona!</p>
+            <p class="subtitle">¡Acompaña a Mochi en su aventura más dulce y glotona!</p>
             <div class="instr">
                 <strong>Controles:</strong> Usa las flechas ◀ ▶ o las teclas <strong>A / D</strong>.<br>
                 <strong>Objetivo:</strong> Atrapa los flanes gigantes antes de que caigan al pasto.<br>
-                <strong>¡Alerta máxima!:</strong> Consigue 5 flanes para subir de nivel. ¡Desde el nivel 10 caerán flanes bomba sorpresa! 💥
+                <strong>¡Alerta máxima!:</strong> Consigue 5 flanes para subir de nivel. ¡Desde el nivel 10 caerán flanes bomba sorpresa!
             </div>
-            <p class="bestLine">🏆 Récord: <span id="bestScoreVal">0</span></p>
+            <p class="bestLine"><img class="inlineIcon" src="./assets/star.svg" alt="" /> Récord: <span id="bestScoreVal">0</span></p>
             <button class="bigBtn" id="startBtn">¡Jugar!</button>
             <span class="hint">Pulsa Enter o Espacio para empezar · P / Esc para pausar</span>
         </div>
@@ -50,9 +66,9 @@
 
     <div class="overlay hidden" id="pauseScreen">
         <div class="menuCard">
-            <div class="bigPurin">💤🐶</div>
+            <img class="bigPurin" src="./assets/mochi-normal.svg" alt="Mochi descansando" />
             <h1>Juego en Pausa</h1>
-            <p class="subtitle" style="margin-bottom: 2rem;">Pompompurin se está tomando una siestita...</p>
+            <p class="subtitle" style="margin-bottom: 2rem;">Mochi se está tomando una siestita...</p>
             <button class="bigBtn" id="resumeBtn">Reanudar</button>
             <span class="hint">Pulsa P o Esc para continuar</span>
         </div>
@@ -60,9 +76,9 @@
 
     <div class="overlay hidden" id="endScreen">
         <div class="menuCard">
-            <div class="bigPurin" id="endEmoji">😢</div>
+            <img class="bigPurin" id="endEmoji" src="./assets/mochi-hurt.svg" alt="Mochi" />
             <h1>¡Juego Terminado!</h1>
-            <p class="subtitle" id="endMsg">¡Pompompurin quedó rellenito de felicidad!</p>
+            <p class="subtitle" id="endMsg">¡Mochi quedó rellenito de felicidad!</p>
             <p class="instr" id="endScore" style="text-align:center; font-weight:bold;">Puntuación final: 0</p>
             <button class="bigBtn" id="restartBtn">¡Jugar de nuevo!</button>
             <span class="hint">Pulsa Enter o Espacio para volver a jugar</span>
