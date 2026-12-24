@@ -66,6 +66,9 @@ export class Game {
         });
 
         window.addEventListener('resize', () => this._scheduleResize());
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) this.pause();
+        });
         this.resize();
         this.ui.show('start');
         this.ui.updateHUD(this);

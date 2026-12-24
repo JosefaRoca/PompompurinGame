@@ -23,6 +23,14 @@ export class UI {
         this.progressText = byId('levelProgressText');
         this.comboBadge = byId('comboBadge');
         this.comboVal = byId('comboVal');
+        this.heartNodes = Array.from({ length: CONFIG.START_LIVES }, () => {
+            const heart = document.createElement('img');
+            heart.className = 'hudHeart';
+            heart.src = './assets/heart.svg';
+            heart.alt = 'Vida';
+            return heart;
+        });
+        this.lives.replaceChildren(...this.heartNodes);
         this.muteButton = byId('muteBtn');
         this.best = byId('bestScoreVal');
         this.effects = new Effects();
@@ -82,15 +90,9 @@ export class UI {
         this.score.textContent = state.score;
         this.level.textContent = state.level;
 
-        const hearts = [];
-        for (let i = 0; i < Math.max(0, state.lives); i++) {
-            const heart = document.createElement('img');
-            heart.className = 'hudHeart';
-            heart.src = './assets/heart.svg';
-            heart.alt = 'Vida';
-            hearts.push(heart);
-        }
-        this.lives.replaceChildren(...hearts);
+        this.heartNodes.forEach((heart, index) => {
+            heart.hidden = index >= Math.max(0, state.lives);
+        });
 
         const progress = (state.flansEaten || 0) % CONFIG.FLANS_PER_LEVEL;
         if (this.progressFill) {
