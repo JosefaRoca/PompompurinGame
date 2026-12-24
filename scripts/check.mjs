@@ -46,6 +46,17 @@ for (const name of docFiles) {
 
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
 const html = readFileSync(join(root, 'index.html'), 'utf8');
+
+const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+for (const id of new Set(duplicates)) issues.push(`ID duplicado en index.html: ${id}`);
+for (const img of html.matchAll(/<img\b[^>]*>/g)) {
+    if (!/\salt=/.test(img[0])) issues.push('Imagen sin atributo alt en index.html');
+}
+for (const requiredMeta of ['<html lang="es">', '<title>', 'name="description"', 'rel="canonical"', 'property="og:image"']) {
+    if (!html.includes(requiredMeta)) issues.push(`Falta en index.html: ${requiredMeta}`);
+}
+
 const ldJson = html.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/);
 if (!ldJson) issues.push('Falta JSON-LD VideoGame en index.html');
 else {
